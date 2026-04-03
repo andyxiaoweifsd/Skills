@@ -10,3 +10,10 @@
   3.
 - 风险：
 - 验证：
+
+[任务流程落盘选项]
+
+1. 写入 docs/ai-task-flows/
+2. 写入 docs/public-ai-task-flows.md
+3. 不生成文件直接编码（需明确选择）
+4. 重新调整流程

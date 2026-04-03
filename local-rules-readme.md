@@ -35,10 +35,13 @@ fallback/
 
 ### 必读
 - core/00-core.md
-
-### 需要任务流程
 - core/10-task-flow.md
 - templates/task-flow-template.md
+
+说明：
+- 每个工程任务都必须输出任务流程草案
+- 每个工程任务都必须同时输出任务流程落盘选项
+- `3. 不生成文件直接编码` 也是一种显式选择，不得默认跳过该步骤
 
 ### 输出代码改动
 - core/20-diff-traceability.md
