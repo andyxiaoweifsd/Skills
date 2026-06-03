@@ -59,6 +59,32 @@
 
 ---
 
+## 提交请求触发协议
+
+当用户输入 `已完成，请提交` 时，该请求不等同于直接提交。
+
+必须按以下顺序执行：
+
+1. 建立当前待提交改动范围索引
+2. 判断改动是否涉及前端
+3. 若涉及前端，使用 `frontend-code-review` Skills review 当前待提交改动
+4. 根据 review 结果处理阻塞问题
+5. 确认无阻塞问题后，才允许提交
+
+执行规则：
+- `frontend-code-review` 只针对前端改动触发
+- 前端改动包括前端页面、组件、Hook、状态管理、样式、路由、前端构建配置、客户端资源，以及明确位于 `frontend/`、`web/`、`client/`、`src/components/`、`src/pages/`、`src/views/`、`src/screens/`、`src/routes/`、`src/hooks/`、`src/styles/` 等前端路径的改动
+- `.tsx`、`.jsx`、`.vue`、`.svelte`、`.css`、`.scss`、`.less` 默认按前端改动处理；`.ts`、`.js` 仅在位于前端路径、参与前端入口/构建，或任务上下文明确为前端时按前端改动处理
+- 非前端改动不触发 `frontend-code-review`，但不代表跳过项目内其他适用的 review、测试、lint 或提交前检查
+- 若涉及前端且 `frontend-code-review` Skills 未安装，先执行 `npx skills add https://github.com/langgenius/dify --skill frontend-code-review`
+- 若 Skills 安装失败、不可用或 review 执行失败，禁止提交前端改动
+- 若 review 发现阻塞问题，必须先报告问题并停止提交
+- 禁止前端改动未 review 直接提交
+- 禁止用普通代码审阅替代 `frontend-code-review` Skills
+- 若无法判断改动是否影响前端，必须说明不确定点；只要存在合理前端影响风险，应按前端改动执行 `frontend-code-review`
+
+---
+
 ## 时间追踪原则
 
 - 线程连续性只决定复用哪个落盘载体，不代表时间统计口径。

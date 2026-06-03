@@ -57,6 +57,28 @@
 
 ---
 
+## 提交前 Review 门禁
+
+当我输入 `已完成，请提交`，必须按以下顺序执行：
+
+1. 先建立当前待提交改动范围索引
+2. 判断改动是否涉及前端
+3. 若涉及前端，使用 `frontend-code-review` Skills 执行 review，并确认无阻塞问题
+4. 若不涉及前端，说明跳过 `frontend-code-review` 的依据，再进入提交阶段
+
+review 执行要求：
+- `frontend-code-review` 仅用于前端改动，不得用于替代后端、原生、脚本、文档等非前端改动的专项 review
+- 前端改动包括：前端页面、组件、Hook、状态管理、样式、路由、前端构建配置、客户端资源，以及明确位于 `frontend/`、`web/`、`client/`、`src/components/`、`src/pages/`、`src/views/`、`src/screens/`、`src/routes/`、`src/hooks/`、`src/styles/` 等前端路径的改动
+- `.tsx`、`.jsx`、`.vue`、`.svelte`、`.css`、`.scss`、`.less` 默认按前端改动处理；`.ts`、`.js` 仅在位于前端路径、参与前端入口/构建，或任务上下文明确为前端时按前端改动处理
+- 非前端改动，例如后端 API、数据库、脚本、CI、文档、原生 iOS/Android release 配置，默认不触发 `frontend-code-review`
+- 若涉及前端且 `frontend-code-review` Skills 未安装，先执行 `npx skills add https://github.com/langgenius/dify --skill frontend-code-review`
+- 若 Skills 安装失败、不可用、review 执行失败，或 review 发现阻塞问题，必须停止提交并说明原因
+- 禁止对前端改动跳过 review 直接提交
+- 禁止用普通总结、普通检查或未指定 Skills 的泛化 review 替代 `frontend-code-review`
+- 若无法判断改动是否影响前端，必须说明不确定点；只要存在合理前端影响风险，应按前端改动执行 `frontend-code-review`
+
+---
+
 ## 需求执行前置确认协议
 
 在任何工程任务开始前，必须按顺序输出以下两段，且字段不可缺失。
@@ -268,7 +290,7 @@
 
 按需加载规则如下：
 
-1. 准备输出代码改动、diff、patch 时，再读取：
+1. 准备输出代码审阅、PR review、diff 审阅、代码改动、diff、patch 时，再读取：
 - `/Users/zhangxiaowei/GitHub/Skills/core/20-diff-traceability.md`
 - `/Users/zhangxiaowei/GitHub/Skills/templates/diff-template.md`
 
