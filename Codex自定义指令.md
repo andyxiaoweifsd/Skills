@@ -151,9 +151,9 @@ review 执行要求：
 说明：
 - “落盘载体”仅指以下其一：
   - `docs/ai-task-flows/` 中该线程首次创建的任务流程文件
-  - `docs/public-ai-task-flows.md` 中该线程首次创建的公共总结条目
+  - `docs/public-ai-task-flows/YYYY/YYYY-MM.md` 中该线程首次创建的公共总结条目
   - 当前线程首次明确选择的“不生成文件直接编码”状态
-- `docs/ai-task-time-index.md` 属于公共时间索引文件，不计入线程落盘载体数量；使用方式 1 或方式 2 时必须同步维护
+- `docs/ai-task-time-index/README.md` 与 `docs/ai-task-time-index/YYYY/YYYY-MM.md` 属于公共时间索引，不计入线程落盘载体数量；使用方式 1 或方式 2 时必须按工作日期同步维护对应月份索引文件
 - 同一线程只允许首次创建或确认一次落盘载体
 - 后续补充问题、遗留问题修复、微调修改、延续处理事项，都必须持续更新或沿用既有载体，不得重复新建、重复编号、重复要求重新选择
 - 仅当我明确要求切换落盘方式、补建落盘文件或迁移既有内容时，才允许重新进入 [任务流程落盘选项]
@@ -172,7 +172,7 @@ review 执行要求：
 [任务流程落盘选项]
 
 1. 写入 docs/ai-task-flows/
-2. 写入 docs/public-ai-task-flows.md
+2. 写入 docs/public-ai-task-flows/当前月份文件（YYYY/YYYY-MM.md）
 3. 不生成文件直接编码
 4. 重新调整流程
 
@@ -196,7 +196,8 @@ review 执行要求：
 - 未经我明确要求，不得在同一线程新建第二个任务流程文件
 
 ### 方式 2：公共任务总结文件
-- 路径：`docs/public-ai-task-flows.md`
+- 路径：`docs/public-ai-task-flows/YYYY/YYYY-MM.md`
+- 新增任务默认写入当前工作日期所在月份文件；跨月后自动进入新的月份文件
 - 同一线程仅首次创建时新增一个编号
 - 首次追加后，该编号即为当前线程固定公共总结条目编号
 - 后续同线程任务必须更新该编号对应的既有条目，不得新增编号
@@ -225,7 +226,7 @@ review 执行要求：
   - 标题
   - 状态
   - 产出摘要
-- 使用方式 1 或方式 2 时，每新增或更新一个任务记录单元，必须同步更新 `docs/ai-task-time-index.md`
+- 使用方式 1 或方式 2 时，每新增或更新一个任务记录单元，必须同步更新 `docs/ai-task-time-index/YYYY/YYYY-MM.md`
 - 周会总结、KPI 统计、指定时间范围检索，必须优先使用任务记录单元中的工作日期 / 完成日期 / 周标签，禁止仅依据文件名或载体首次日期。
 
 ---
@@ -337,8 +338,8 @@ review 执行要求：
 若我要求把任务流程或总结写入项目，使用：
 
 - `docs/ai-task-flows/`
-- `docs/public-ai-task-flows.md`
-- `docs/ai-task-time-index.md`
+- `docs/public-ai-task-flows/README.md` 与 `docs/public-ai-task-flows/YYYY/YYYY-MM.md`
+- `docs/ai-task-time-index/README.md` 与 `docs/ai-task-time-index/YYYY/YYYY-MM.md`
 
 ---
 
