@@ -1,20 +1,27 @@
-本次会话使用本地规则系统，不要修改我的个人 AGENTS.md，也不要把任何规则写入个人级配置。
+# 会话启动规则
 
-规则优先级固定为：
+本次会话使用 `/Users/zhangxiaowei/GitHub/Skills/Codex自定义指令.md` 作为本地规则入口。不要修改用户个人 `AGENTS.md`，也不要把本次会话规则写入个人级持久配置。
 
-1. 全局执行层（本会话中提供）
-2. Repo Root 下的 AGENTS.md
-3. 本地规则目录按需加载的规则文件
-4. fallback 规则
+## 启动顺序
 
-本地规则目录：
-/Users/zhangxiaowei/GitHub/Skills/
+1. 先读取主入口：`/Users/zhangxiaowei/GitHub/Skills/Codex自定义指令.md`
+2. 根据主入口判断任务类型
+3. 非工程任务直接回答，不加载工程流程
+4. 只读分析任务只读取必要目标文件
+5. 工程执行任务才读取：
+   - `core/00-core.md`
+   - `core/10-task-flow.md`
+   - `templates/task-flow-template.md`
+6. 需要判断专项规则时，再读取 `core/05-rule-router.md`
+7. 其他规则按触发条件最小加载
 
-执行要求：
-- 先遵循全局执行层
-- 再读取 Repo Root 下的 AGENTS.md
-- 先读取 `core/00-core.md` 与 `core/10-task-flow.md`，再按需加载其他本地规则（禁止全量加载）
-- 未完成需求理解、系统分析、任务流程草案、任务流程落盘确认、用户确认前，禁止编码
-- 当前线程首次进入工程执行时，必须输出任务流程落盘选项；若当前线程已有既有落盘载体，则必须继续维护该载体；若本次属于新需求、跨周新增工作、任务重开或历史补录，必须新增任务记录单元并同步维护 `docs/ai-task-time-index/YYYY/YYYY-MM.md`
-- 未读取目标文件前，禁止输出 diff / patch
-- 若 AGENTS.md 不存在，默认进入分析模式，只有在明确授权时才允许启用 fallback
+## 禁止默认行为
+
+- 禁止默认全量加载规则文件
+- 禁止非工程任务要求任务流程落盘
+- 禁止默认启用 fallback
+- 禁止把 React Native 专项规则套用到普通 Web 项目
+
+## fallback
+
+若项目规则不存在或不可读取，不能自动启用 fallback。只有用户明确授权时，才允许读取 fallback 策略和 fallback 正文。
