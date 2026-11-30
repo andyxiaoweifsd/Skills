@@ -1,0 +1,663 @@
+"""Inspect the task records and indexes used by this repository."""
+
+import argparse
+import hashlib
+import os
+import re
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import date
+from graphlib import CycleError, TopologicalSorter
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PRIVATE = Path("docs/ai-task-flows")
+PUBLIC = Path("docs/public-ai-task-flows")
+TIME = Path("docs/ai-task-time-index")
+FEATURE = Path("docs/ai-task-feature-index")
+HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
+FIELD = re.compile(r"^- ([^：:]+)[：:]\s*(.*)$")
+FENCE = re.compile(r"^ {0,3}(?:\s*[-*+] )?(\x60{3,}|~{3,})(.*)$")
+HEADING_ID = re.compile(r"^(?:[A-Za-z][\w-]*-)?\d{4}-\d{2}-\d{2}-\d+(?=$|[\s：:])")
+DATE_RANGE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:\s+-\s+(\d{4}-\d{2}-\d{2}))?")
+WEEK = re.compile(r"\d{4}-W\d{2}")
+FEATURE_KEY = re.compile(r"[\w-]+(?:\.[\w-]+)+")
+LINK = re.compile(r"\[[^\]\n]+\]\(\s*(?:<([^>\n]+)>|([^)\n]+))\)")
+STATUSES = {"未开始", "进行中", "已完成", "已阻塞", "已闭环"}
+TYPES = {"新需求", "延续优化", "修复", "重开", "补录"}
+FIELDS = {
+    "标题": ("成果名称",),
+    "记录类型": (),
+    "工作日期": ("日期",),
+    "当前状态": ("状态",),
+    "版本号": ("项目当前版本号",),
+    "产出摘要": ("当前结果", "内容"),
+    "验证": ("验证方式", "验证范围"),
+}
+PLAN_WIDTHS = {"验收条件": 3, "子任务": 5, "阻塞问题": 3}
+PROTECTION_WIDTHS = {"恢复点": 2, "安全审查": 4, "安全检查要求": 3, "安全检查": 5}
+DELIVERY_WIDTHS = {
+    "交付测试要求": 2, "交付审查": 4, "交付测试": 5, "交付缺陷": 3, "交付复验": 5, **PROTECTION_WIDTHS,
+}
+VERSIONED_ROWS = {"交付审查", "交付测试", "交付复验", "安全审查", "安全检查要求", "安全检查"}
+SINGLE_ROWS = {"交付测试要求", "恢复点", "安全审查", "安全检查要求"}
+DEFECT_ORIGINS = {"审查", "测试", "安全审查"}
+FRONTEND_SKILL = "frontend-code-review"
+FRONTEND_DIRECTORIES = {"frontend", "web", "client"}
+FRONTEND_SRC = {"components", "pages", "views", "screens", "routes", "hooks", "styles"}
+NON_FRONTEND_DIRECTORIES = {"backend", "server", "api", "database", "scripts", "ci", ".github", "docs", "ios", "android"}
+FRONTEND_EXTENSIONS = {".tsx", ".jsx", ".vue", ".svelte", ".css", ".scss", ".less", ".html"}
+FRONTEND_CONFIG = re.compile(r"(?:vite|webpack|next|nuxt|angular|svelte|metro)\.config\.")
+
+
+@dataclass(frozen=True)
+class Candidate:
+    repository: Path
+    version: str
+    paths: tuple[str, ...]
+    requires_frontend: bool
+
+
+@dataclass
+class Section:
+    path: Path
+    line: int
+    heading: str
+    week: str
+    fields: dict = field(default_factory=dict)
+
+    def value(self, *names):
+        for name in names:
+            value = "\n".join(text for _, text in self.fields.get(name, ())).strip()
+            if value:
+                return value
+        return ""
+
+    @property
+    def record_id(self):
+        heading = self.heading.strip("\x60")
+        match = HEADING_ID.match(heading)
+        return self.value("记录 ID").strip("\x60") or (match[0] if match else heading if heading.isdecimal() else "")
+
+    @property
+    def location(self):
+        return self.path, self.line
+
+
+def read_sections(root, path):
+    sections = []
+    current = None
+    active_field = None
+    fence = ""
+    week = ""
+    for line, text in enumerate((root / path).read_text(encoding="utf-8-sig").splitlines(), 1):
+        marker = FENCE.match(text)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+            continue
+        if marker:
+            fence = marker[1]
+            continue
+
+        heading = HEADING.match(text)
+        if heading:
+            level, title = heading.groups()
+            if len(level) <= 2:
+                week = title if WEEK.fullmatch(title) else ""
+            current = Section(path, line, title, week)
+            sections.append(current)
+            active_field = None
+            continue
+        if current is None:
+            continue
+        item = FIELD.match(text)
+        if item:
+            name, value = item.groups()
+            active_field = [(line, value.strip())]
+            current.fields[name.strip()] = active_field
+        elif active_field is not None and text.strip():
+            if text[0].isspace():
+                active_field.append((line, text.strip()))
+            else:
+                active_field = None
+    return sections
+
+
+def record_values(record):
+    values = {name: record.value(name, *aliases) for name, aliases in FIELDS.items()}
+    # A structured plan can sit under 验证, alongside the actual result or 待验证.
+    verification = [
+        text for _, text in record.fields.get("验证", ())
+        if not ((marker := FIELD.fullmatch(text)) and
+                (marker[1] in PLAN_WIDTHS or marker[1] in DELIVERY_WIDTHS))
+    ]
+    values["验证"] = "\n".join(verification).strip() or record.value(*FIELDS["验证"])
+    return values
+
+
+def dates(value):
+    match = DATE_RANGE.fullmatch(value)
+    if not match:
+        raise ValueError
+    start = date.fromisoformat(match[1])
+    end = date.fromisoformat(match[2]) if match[2] else start
+    if end < start:
+        raise ValueError
+    return start, end
+
+
+def expected_months(start, end):
+    for offset in range(start.year * 12 + start.month - 1, end.year * 12 + end.month):
+        year, month = divmod(offset, 12)
+        yield f"{year:04d}-{month + 1:02d}"
+
+
+def completion_month(value):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ValueError
+    return date.fromisoformat(value).isoformat()[:7]
+
+
+def locate(records, label):
+    label = label.strip("\x60").lstrip("#").casefold()
+    if not label:
+        return records
+    return [
+        record for record in records
+        if label in (record.record_id.casefold(), re.sub(r"[^\w -]", "", record.heading).replace(" ", "-").casefold())
+    ]
+
+
+def check_plan(record, status, report):
+    items = {kind: {} for kind in PLAN_WIDTHS}
+    for line, text in record.fields.get("验证", ()):
+        marker = FIELD.fullmatch(text)
+        if not marker or marker[1] not in PLAN_WIDTHS:
+            continue
+        kind, value = marker.groups()
+        parts = [part.strip() for part in value.split("|")]
+        if len(parts) != PLAN_WIDTHS[kind] or not all(parts) or not re.fullmatch(r"[\w-]+", parts[0]):
+            report(record, f"{kind}格式错误，应填写 {PLAN_WIDTHS[kind]} 个非空字段及有效编号", line)
+            continue
+        item_id, *details = parts
+        if item_id in items[kind]:
+            report(record, f"{kind}编号重复：{item_id}", line)
+            continue
+        items[kind][item_id] = (line, details)
+
+    covered = set()
+    dependencies = {}
+    acceptance = items["验收条件"]
+    tasks = items["子任务"]
+    for task_id, (line, (_, _, checks, parents)) in tasks.items():
+        check_ids = set(re.split(r"\s*[,，]\s*", checks))
+        parent_ids = set() if parents == "无" else set(re.split(r"\s*[,，]\s*", parents))
+        covered.update(check_ids)
+        dependencies[task_id] = sorted(parent_ids & tasks.keys())
+        for missing in sorted(check_ids - acceptance.keys()):
+            report(record, f"子任务 {task_id} 引用了不存在的验收条件：{missing or '空引用'}", line)
+        for missing in sorted(parent_ids - tasks.keys()):
+            report(record, f"子任务 {task_id} 引用了不存在的前置任务：{missing or '空引用'}", line)
+
+    if tasks:
+        for missing in sorted(acceptance.keys() - covered):
+            report(record, f"验收条件 {missing} 未关联子任务", acceptance[missing][0])
+    try:
+        TopologicalSorter(dependencies).prepare()
+    except CycleError as error:
+        cycle = error.args[1]
+        report(record, f"子任务依赖成环：{' → '.join(cycle)}", tasks[cycle[0]][0])
+
+    for blocker_id, (line, (state, note)) in items["阻塞问题"].items():
+        if state not in {"未决", "已确认"}:
+            report(record, f"阻塞问题 {blocker_id} 状态应为「未决」或「已确认」", line)
+        elif state == "已确认" and note in {"无", "待确认", "待补充", "-"}:
+            report(record, f"阻塞问题 {blocker_id} 缺少确认结论或引用", line)
+        elif state == "未决" and status in {"已完成", "已闭环"}:
+            report(record, f"阻塞问题 {blocker_id} 未决，当前状态为「{status}」", line)
+
+
+def check_record(record, values, indexed_months, feature_keys, report):
+    if not re.fullmatch(r"[\w-]+", record.record_id):
+        report(record, "缺少记录 ID 或格式无效")
+    missing = [name for name, value in values.items() if not value]
+    if missing:
+        report(record, f"缺少记录字段：{'、'.join(missing)}")
+    if values["记录类型"] and values["记录类型"] not in TYPES:
+        report(record, f"记录类型无效：{values['记录类型']}")
+    status = values["当前状态"]
+    if status and status not in STATUSES:
+        report(record, f"当前状态无效：{status}")
+    check_plan(record, status, report)
+
+    months = set()
+    if values["工作日期"]:
+        try:
+            months.update(expected_months(*dates(values["工作日期"])))
+        except ValueError:
+            report(record, f"工作日期无效：{values['工作日期']}")
+    completion = record.value("完成日期")
+    if completion:
+        try:
+            months.add(completion_month(completion))
+        except ValueError:
+            report(record, f"完成日期无效：{completion}")
+    for month in sorted(months - indexed_months):
+        report(record, f"缺少 {month} 的时间索引")
+    feature_key = record.value("功能追踪键")
+    if feature_key and feature_key not in feature_keys:
+        report(record, f"功能追踪键在功能索引中不存在：{feature_key}")
+
+
+def check_time_entry(entry, record, month, report):
+    for name in ("工作日期", "标题", "当前状态"):
+        aliases = FIELDS[name]
+        actual = entry.value(name, *aliases)
+        expected = record.value(name, *aliases)
+        if not actual:
+            report(entry, f"时间索引缺少字段：{name}")
+        elif expected:
+            try:
+                differs = dates(actual) != dates(expected) if name == "工作日期" else actual != expected
+            except ValueError:
+                differs = True
+            if differs:
+                report(entry, f"时间索引的{name}与源记录不一致")
+    if not entry.value("产出摘要"):
+        report(entry, "时间索引缺少字段：产出摘要")
+
+    months = set()
+    try:
+        start, end = dates(record.value("工作日期", "日期"))
+        months.update(expected_months(start, end))
+        year, week, _ = start.isocalendar()
+        expected_week = f"{year:04d}-W{week:02d}"
+        explicit_week = entry.value("周标签")
+        if (entry.week or explicit_week) != expected_week or (explicit_week and explicit_week != expected_week):
+            report(entry, f"时间索引的 ISO 周应为 {expected_week}")
+    except ValueError:
+        pass  # The invalid source date is reported on its own record.
+    completion = record.value("完成日期")
+    if completion:
+        if entry.value("完成日期") != completion:
+            report(entry, "时间索引的完成日期与源记录不一致")
+        try:
+            months.add(completion_month(completion))
+        except ValueError:
+            pass  # The invalid source date is reported on its own record.
+    if months and month not in months:
+        report(entry, f"时间索引的月份 {month} 不在源记录的工作日期或完成日期内")
+
+    feature_key = record.value("功能追踪键")
+    if feature_key and entry.value("功能追踪键") != feature_key:
+        report(entry, "时间索引的功能追踪键与源记录不一致")
+
+
+def path_in_repo(root, base, value):
+    path = Path(unquote(value.strip().strip("\x60")))
+    if path.is_absolute():
+        return None
+    if path.parts[:1] == ("docs",):
+        base = root
+    result = (base / path).resolve()
+    return result.relative_to(root) if result.is_relative_to(root) else None
+
+
+def check_links(root, sections, sources, report):
+    for section, fields in sections:
+        for name in fields:
+            for line, text in section.fields.get(name, ()):
+                for match in LINK.finditer(text):
+                    target = (match[1] or match[2]).strip()
+                    if re.match(r"^(?:[a-zA-Z][\w+.-]*:|//|#)", target):
+                        continue
+                    file_name, _, anchor = target.partition("#")
+                    path = path_in_repo(root, root / section.path.parent, file_name)
+                    if path is None:
+                        report(section, f"本地记录链接不在仓库内：{target}", line)
+                    elif path.is_relative_to(PRIVATE) or path.is_relative_to(PUBLIC):
+                        if len(locate(sources.get(path, []), unquote(anchor))) != 1:
+                            report(section, f"本地记录链接无法唯一定位：{target}", line)
+
+
+def git(repository, *args):
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "-C", str(repository), *args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if result.returncode:
+        raise ValueError(os.fsdecode(result.stderr).strip() or f"Git 命令失败：{args[0]}")
+    return result.stdout
+
+
+def is_frontend_path(name):
+    path = PurePosixPath(name.lower())
+    directories = path.parts[:-1]
+    if (FRONTEND_DIRECTORIES.intersection(directories) or path.suffix in FRONTEND_EXTENSIONS
+            or FRONTEND_CONFIG.match(path.name)):
+        return True
+    if any(parent == "src" and child in FRONTEND_SRC for parent, child in zip(directories, directories[1:])):
+        return True
+    # Shared JS/TS is conservatively reviewed until the project gives it a clear scope.
+    return path.suffix in {".js", ".ts", ".mjs", ".cjs", ".mts", ".cts"} and not (
+        NON_FRONTEND_DIRECTORIES.intersection(directories)
+    )
+
+
+def read_candidate(repository, require_frontend):
+    repository = Path(os.fsdecode(git(repository, "rev-parse", "--show-toplevel")).rstrip("\n")).resolve()
+    base = git(repository, "rev-parse", "--verify", "HEAD")
+    if git(repository, "ls-files", "--unmerged", "-z"):
+        raise ValueError("暂存区存在未合并文件")
+    diff_args = ("diff", "--cached", "--ita-invisible-in-index", "--raw", "--no-abbrev",
+                 "--no-renames", "--no-ext-diff", "--ignore-submodules=none", "-z", os.fsdecode(base).strip(), "--")
+    staged = git(repository, *diff_args)
+    if not staged:
+        raise ValueError("暂存区没有待交付改动")
+    # With rename detection disabled raw -z output alternates metadata and path.
+    staged_fields = staged.split(b"\0")[:-1]
+    entries = sorted(zip(staged_fields[1::2], staged_fields[::2]))
+    paths = tuple(os.fsdecode(path) for path, _ in entries)
+    unstaged = {os.fsdecode(path) for path in git(
+        repository, "diff", "--name-only", "--no-renames", "--no-ext-diff",
+        "--ignore-submodules=none", "-z", "--",
+    ).split(b"\0")}
+    unstaged.update(os.fsdecode(path) for path in git(
+        repository, "ls-files", "--others", "--exclude-standard", "-z",
+    ).split(b"\0"))
+    overlap = sorted(unstaged.intersection(paths))
+    if overlap:
+        raise ValueError(f"待交付路径还有未暂存改动：{', '.join(overlap)}")
+    if base != git(repository, "rev-parse", "--verify", "HEAD") or staged != git(repository, *diff_args):
+        raise ValueError("核对期间基准或暂存区已变化，请重新读取候选")
+    manifest = b"\0".join(part for entry in entries for part in entry)
+    fingerprint = hashlib.sha256(base.strip() + b"\0" + manifest).hexdigest()
+    return Candidate(repository, f"sha256:{fingerprint}", paths,
+                     require_frontend or any(is_frontend_path(path) for path in paths))
+
+
+def delivery_rows(record, candidate, report):
+    rows = {name: {} for name in DELIVERY_WIDTHS}
+    for line, text in record.fields.get("验证", ()):
+        marker = FIELD.fullmatch(text)
+        if not marker:
+            continue
+        name, value = marker.groups()
+        if name == "阻塞问题":
+            parts = [part.strip() for part in value.split("|", 2)]
+            if len(parts) == 3 and parts[1] == "未决":
+                report(record, f"交付前仍有未决阻塞：{parts[0]}", line)
+        if name not in DELIVERY_WIDTHS:
+            continue
+        parts = [part.strip() for part in value.split("|", DELIVERY_WIDTHS[name] - 1)]
+        if len(parts) != DELIVERY_WIDTHS[name] or not all(parts):
+            report(record, f"{name}格式错误，需 {DELIVERY_WIDTHS[name]} 个非空字段", line)
+            continue
+        if name in VERSIONED_ROWS:
+            version, key, *evidence = parts
+            if version != candidate.version:
+                report(record, f"{name} {key} 证据版本已过期，需针对当前候选重新验证", line)
+                continue
+        else:
+            key, *evidence = parts
+        if name in SINGLE_ROWS and rows[name]:
+            report(record, f"{name}只能声明一次", line)
+            continue
+        if key in rows[name]:
+            report(record, f"{name}重复：{key}", line)
+            continue
+        rows[name][key] = (line, evidence)
+    return rows
+
+
+def check_protection(record, candidate, rows, report, required):
+    points = rows["恢复点"]
+    if required or points:
+        if record.record_id not in points:
+            report(record, "缺少与当前任务记录同 ID 的恢复点引用")
+        else:
+            worker = Path(__file__).with_name("task_restore_point.py")
+            result = subprocess.run(
+                [sys.executable, str(worker), "--repo", str(candidate.repository), "--record",
+                 record.record_id, "check-coverage", "--", *candidate.paths],
+                capture_output=True, text=True,
+            )
+            if result.returncode:
+                detail = result.stdout.strip() or result.stderr.strip()
+                report(record, f"恢复点未通过交付核对：{detail}", points[record.record_id][0])
+
+    reviews = rows["安全审查"]
+    checks = rows["安全检查"]
+    requirements = rows["安全检查要求"]
+    has_security_defects = any(origin == "安全审查" for _, (origin, _) in rows["交付缺陷"].values())
+    if not any((required, reviews, checks, requirements, has_security_defects)):
+        return
+    if not reviews:
+        report(record, "缺少当前候选的安全审查适用依据和结论")
+    for applicability, (line, (state, _)) in reviews.items():
+        if applicability == "必审":
+            if state != "通过":
+                report(record, f"安全审查未通过（{state}）", line)
+            if not requirements:
+                report(record, "缺少当前候选的安全检查要求和选用依据", line)
+        elif not (applicability == "不适用" and state == "不适用" and not has_security_defects):
+            report(record, "安全审查适用状态无效，或存在安全缺陷却标记为不适用", line)
+
+    for check_id, (line, (state, exit_code, _)) in checks.items():
+        if state not in {"完成", "执行失败", "待验证"}:
+            report(record, f"安全检查 {check_id} 的执行状态无效：{state}", line)
+        elif state == "完成" and not re.fullmatch(r"\d+", exit_code):
+            report(record, f"安全检查 {check_id} 缺少实际退出码", line)
+    for check_ids, (line, _) in requirements.items():
+        if check_ids == "无":
+            continue
+        ids = re.split(r"\s*[,，]\s*", check_ids)
+        if any(not re.fullmatch(r"[\w.-]+", name) or name == "无" for name in ids) or len(set(ids)) != len(ids):
+            report(record, "必跑安全检查编号无效或重复", line)
+            continue
+        for check_id in ids:
+            if check_id not in checks or checks[check_id][1][0] != "完成":
+                report(record, f"必跑安全检查 {check_id} 在当前候选缺证或执行失败", line)
+
+
+def check_delivery(root, record, candidate, report, require_protection=False):
+    archive_path = (root / record.path).resolve()
+    if archive_path.is_relative_to(candidate.repository):
+        if archive_path.relative_to(candidate.repository).as_posix() in candidate.paths:
+            report(record, "本次任务记录已纳入候选，请将证据归档和候选内容分开")
+    rows = delivery_rows(record, candidate, report)
+    reviews = rows["交付审查"]
+    if candidate.requires_frontend and FRONTEND_SKILL not in reviews:
+        report(record, f"缺少当前候选的 {FRONTEND_SKILL} 审查证据")
+    for reviewer, (line, (state, _)) in reviews.items():
+        can_skip = reviewer == FRONTEND_SKILL and not candidate.requires_frontend
+        if state != "通过" and not (state == "不适用" and can_skip):
+            report(record, f"交付审查未通过：{reviewer}（{state}）", line)
+
+    tests = rows["交付测试"]
+    for test_id, (line, (state, exit_code, _)) in tests.items():
+        if state not in {"通过", "失败", "待验证", "不适用"}:
+            report(record, f"交付测试 {test_id} 的结果无效：{state}", line)
+        elif state == "通过" and exit_code not in {"0", "人工"}:
+            report(record, f"交付测试 {test_id} 无有效成功退出码或人工结果", line)
+    required = rows["交付测试要求"]
+    if not required:
+        report(record, "缺少交付测试要求，请记录必测项或不适用依据")
+    for test_ids, (line, _) in required.items():
+        if test_ids == "无":
+            continue
+        ids = re.split(r"\s*[,，]\s*", test_ids)
+        if any(not re.fullmatch(r"[\w.-]+", test_id) or test_id == "无" for test_id in ids) or len(set(ids)) != len(ids):
+            report(record, "必测项编号无效或重复", line)
+            continue
+        for test_id in ids:
+            if test_id not in tests or tests[test_id][1][0] != "通过":
+                report(record, f"必测项 {test_id} 缺少当前候选上的通过结果", line)
+
+    defects = rows["交付缺陷"]
+    rechecks = rows["交付复验"]
+    for defect_id, (line, (origin, _)) in defects.items():
+        if origin not in DEFECT_ORIGINS:
+            report(record, f"交付缺陷 {defect_id} 的来源应为「审查」「测试」或「安全审查」", line)
+        if defect_id not in rechecks:
+            report(record, f"交付缺陷 {defect_id} 缺少当前候选上的复验", line)
+    for defect_id, (line, (origin, state, _)) in rechecks.items():
+        if defect_id not in defects:
+            report(record, f"交付复验引用了未登记的缺陷：{defect_id}", line)
+        elif origin != defects[defect_id][1][0] or state != "通过":
+            report(record, f"交付缺陷 {defect_id} 须由原发现环节复验通过", line)
+
+    check_protection(record, candidate, rows, report, require_protection)
+    if not candidate.requires_frontend and FRONTEND_SKILL not in reviews:
+        print(f"前端审查不适用：待交付范围未触发 {FRONTEND_SKILL}。")
+
+
+def inspect(root, requested, candidate=None, require_protection=False):
+    root = root.resolve()
+    sources = {}
+    for directory, pattern in ((PRIVATE, "**/*.md"), (PUBLIC, "*/*.md")):
+        for file in sorted((root / directory).glob(pattern)):
+            path = file.relative_to(root)
+            sources[path] = [
+                section for section in read_sections(root, path)
+                if section.record_id or section.fields.keys() & {"记录 ID", "记录类型"}
+            ]
+    records = [record for group in sources.values() for record in group]
+    entries = [
+        (file.stem, section)
+        for file in sorted((root / TIME).glob("*/*.md"))
+        for section in read_sections(root, file.relative_to(root))
+        if section.record_id or "来源载体" in section.fields
+    ]
+    features = [
+        section
+        for file in sorted((root / FEATURE).glob("*.md"))
+        for section in read_sections(root, file.relative_to(root))
+        if FEATURE_KEY.fullmatch(section.heading)
+    ]
+    feature_keys = {section.heading for section in features}
+
+    resolutions = []
+    for month, entry in entries:
+        path = path_in_repo(root, root, entry.value("来源载体"))
+        label = entry.value("来源定位") or entry.record_id
+        matches = locate(sources.get(path, []), label)
+        resolutions.append((month, entry, matches))
+
+    if requested:
+        matches = {record.location: record for record in records if record.record_id == requested}
+        for _, entry, resolved in resolutions:
+            if entry.record_id == requested and len(resolved) == 1 and resolved[0].record_id.isdecimal():
+                matches[resolved[0].location] = resolved[0]
+        if not matches:
+            print(f"错误 [记录 {requested}] 源记录不存在")
+            return 1
+        if len(matches) > 1:
+            for path, line in sorted(matches):
+                print(f"错误 {path}:{line} [{requested}] 源记录有多处匹配")
+            return 1
+        records = list(matches.values())
+        resolutions = [row for row in resolutions if row[1].record_id == requested]
+
+    issues = 0
+
+    def report(section, message, line=None):
+        nonlocal issues
+        issues += 1
+        id_label = section.record_id or section.heading
+        print(f"{'错误' if requested else '提示'} {section.path}:{line or section.line} [{id_label}] {message}")
+
+    indexed_months = defaultdict(set)
+    seen_entries = set()
+    for month, entry, matches in resolutions:
+        if not re.fullmatch(r"[\w-]+", entry.record_id):
+            report(entry, "时间索引缺少记录 ID 或格式无效")
+            continue
+        key = month, entry.record_id
+        if key in seen_entries:
+            report(entry, f"同一月份内时间索引 ID 重复：{entry.record_id}")
+        seen_entries.add(key)
+        if len(matches) != 1:
+            report(entry, "时间索引的来源载体或来源定位无法唯一解析")
+            continue
+        record = matches[0]
+        if entry.record_id != record.record_id and not record.record_id.isdecimal():
+            report(entry, f"时间索引 ID 与源记录 {record.record_id} 不一致")
+            continue
+        if requested and record.location != records[0].location:
+            report(entry, "时间索引指向同 ID 的其他源记录")
+            continue
+        indexed_months[record.location].add(month)
+        check_time_entry(entry, record, month, report)
+
+    source_counts = Counter((record.path, record.record_id) for record in records)
+    for record in records:
+        if record.record_id and source_counts[record.path, record.record_id] > 1:
+            report(record, "同一源文件内记录 ID 重复")
+        check_record(record, record_values(record), indexed_months[record.location], feature_keys, report)
+        if candidate is not None:
+            check_delivery(root, record, candidate, report, require_protection)
+
+    feature_fields = ("初始功能任务", "后续延续任务", "后续缺陷")
+    checked_features = features if not requested else [
+        section for section in features if section.heading == records[0].value("功能追踪键")
+    ]
+    relationships = ("关联", "关联历史任务", "关联缺陷")
+    check_links(root, [(record, relationships) for record in records], sources, report)
+    check_links(root, [(section, feature_fields) for section in checked_features], sources, report)
+
+    print(f"已检查 {len(records)} 条源记录、{len(resolutions)} 条时间索引、"
+          f"{len(checked_features)} 个功能索引条目。{'错误' if requested else '提示'} {issues} 项。")
+    return int(bool(requested and issues))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="只读校验 AI 任务记录与索引。")
+    parser.add_argument("--record", metavar="记录ID", help="严格检查指定记录及关联索引")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--candidate", action="store_true", help="只读取待交付候选的版本与范围")
+    mode.add_argument("--delivery", action="store_true", help="校验当前候选的交付证据（需要 --record）")
+    parser.add_argument("--repo", type=Path, help="待交付 Git 仓库，默认当前目录")
+    parser.add_argument("--require-frontend-review", action="store_true", help="按项目上下文补充触发前端审查")
+    parser.add_argument("--require-protection", action="store_true", help="交付时要求恢复点和安全审查证据")
+    options = parser.parse_args()
+    if options.delivery and not options.record:
+        parser.error("--delivery 需要 --record")
+    if options.candidate and options.record:
+        parser.error("--candidate 单独计算待交付版本，请省略 --record")
+    if options.require_protection and not options.delivery:
+        parser.error("--require-protection 只用于 --delivery")
+    if (options.repo or options.require_frontend_review) and not (options.candidate or options.delivery):
+        parser.error("--repo 和 --require-frontend-review 只用于候选或交付检查")
+    try:
+        candidate = None
+        if options.candidate or options.delivery:
+            candidate = read_candidate(options.repo or Path.cwd(), options.require_frontend_review)
+            print(f"候选版本：{candidate.version}")
+        if options.candidate:
+            print(f"前端审查：{'必过' if candidate.requires_frontend else '不适用'}")
+            for path in candidate.paths:
+                print(f"- {path}")
+            return 0
+        status = inspect(ROOT, options.record, candidate, options.require_protection)
+        if status == 0 and options.require_protection:
+            final = read_candidate(candidate.repository, options.require_frontend_review)
+            if final.version != candidate.version:
+                raise ValueError("交付核对期间候选版本已变化，请重新验证")
+        return status
+    except (OSError, UnicodeError) as error:
+        print(f"读取失败：{error}")
+        return 2
+    except ValueError as error:
+        print(f"交付检查失败：{error}")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
