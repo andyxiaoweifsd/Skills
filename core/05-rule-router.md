@@ -36,8 +36,8 @@
 
 读取：
 
-- `/Users/zhangxiaowei/GitHub/Skills/core/20-diff-traceability.md`
-- `/Users/zhangxiaowei/GitHub/Skills/templates/diff-template.md`
+- [改动追溯规则](20-diff-traceability.md)
+- [改动说明模板](../templates/diff-template.md)
 
 ## fallback
 
@@ -49,5 +49,5 @@
 
 读取：
 
-- `/Users/zhangxiaowei/GitHub/Skills/core/30-fallback-policy.md`
-- `/Users/zhangxiaowei/GitHub/Skills/fallback/GLOBAL_FALLBACK_ENGINEERING_RULE.md`
+- [fallback 使用规则](30-fallback-policy.md)
+- [通用兜底工程规则](../fallback/GLOBAL_FALLBACK_ENGINEERING_RULE.md)

@@ -1,20 +1,29 @@
 """Capture and restore only the working-tree paths owned by a task."""
 
 import argparse
-import fcntl
 import hashlib
 import json
 import os
 import re
 import stat
 import subprocess
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+else:
+    import fcntl
+
 MISSING = {"type": "missing"}
 DIGEST = re.compile(r"[a-f0-9]{64}")
+WINDOWS_INVALID_CHARS = re.compile(r'[\\<>:"|?*\x00-\x1f]')
+WINDOWS_DEVICE = re.compile(r"(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³])", re.IGNORECASE)
 
 
 def git(repository, *args):
@@ -43,17 +52,119 @@ def target_path(repository, name):
     parts = name.split("/")
     if any(part in {"", ".", ".."} or part.casefold() == ".git" for part in parts):
         raise ValueError(f"必须提供仓库内的普通文件路径：{name}")
-    target = repository / name
-    parent = target.parent
-    while parent != repository:
+    if WINDOWS and any(WINDOWS_INVALID_CHARS.search(part) or part.endswith((".", " "))
+                       or WINDOWS_DEVICE.fullmatch(part.partition(".")[0].rstrip()) for part in parts):
+        raise ValueError(f"Windows 路径包含保留名称或无效字符：{name}")
+    parent = repository
+    for part in parts[:-1]:
+        parent /= part
         try:
-            mode = parent.lstat().st_mode
+            info = parent.lstat()
         except FileNotFoundError:
-            mode = None
-        if mode is not None and not stat.S_ISDIR(mode):
+            break
+        if not stat.S_ISDIR(info.st_mode) or is_reparse_point(info):
             raise ValueError(f"父路径不是普通目录，无法安全处理：{name}")
-        parent = parent.parent
+    target = repository.joinpath(*parts)
+    if WINDOWS:
+        resolved = target.resolve()
+        if not resolved.is_relative_to(repository) or resolved.relative_to(repository).as_posix() != name:
+            raise ValueError(f"请使用文件在 Git 工作区中的实际路径和大小写：{name}")
     return target
+
+
+def is_reparse_point(info):
+    return bool(getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def open_windows_handle(path, access, sharing=0x7):
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    create_file = kernel32.CreateFileW
+    create_file.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                            wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    create_file.restype = wintypes.HANDLE
+
+    open_existing = 3
+    open_reparse_point = 0x00200000
+    handle = create_file(str(path), access, sharing, None,
+                         open_existing, open_reparse_point, None)
+    if handle == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    return handle
+
+
+def close_windows_handle(handle):
+    close_handle = ctypes.WinDLL("kernel32", use_last_error=True).CloseHandle
+    close_handle.argtypes = [wintypes.HANDLE]
+    close_handle.restype = wintypes.BOOL
+    close_handle(handle)
+
+
+def open_readonly(path):
+    if not WINDOWS:
+        return os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+
+    generic_read = 0x80000000
+    handle = open_windows_handle(path, generic_read)
+    try:
+        return msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY | os.O_NOINHERIT)
+    except OSError:
+        close_windows_handle(handle)
+        raise
+
+
+def set_windows_file_info(handle, info_class, info):
+    set_info = ctypes.WinDLL("kernel32", use_last_error=True).SetFileInformationByHandle
+    set_info.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.LPVOID, wintypes.DWORD]
+    set_info.restype = wintypes.BOOL
+    if not set_info(handle, info_class, ctypes.byref(info), ctypes.sizeof(info)):
+        raise ctypes.WinError(ctypes.get_last_error())
+
+
+def replace_windows_readonly(source, target):
+    class FileRenameInfo(ctypes.Structure):
+        _fields_ = [("flags", ctypes.c_uint32), ("root_directory", wintypes.HANDLE),
+                    ("name_length", ctypes.c_uint32), ("name", ctypes.c_uint16 * 1)]
+
+    file_rename_info_ex = 22
+    replace_if_exists = 0x01
+    ignore_readonly = 0x40
+    name_bytes = str(target).encode("utf-16-le", errors="surrogatepass")
+    buffer = ctypes.create_string_buffer(ctypes.sizeof(FileRenameInfo) + len(name_bytes))
+    info = FileRenameInfo.from_buffer(buffer)
+    info.flags = replace_if_exists | ignore_readonly
+    info.name_length = len(name_bytes)
+    ctypes.memmove(ctypes.addressof(info) + FileRenameInfo.name.offset, name_bytes, len(name_bytes))
+
+    delete_access = 0x00010000
+    handle = open_windows_handle(source, delete_access)
+    try:
+        set_windows_file_info(handle, file_rename_info_ex, buffer)
+    finally:
+        close_windows_handle(handle)
+
+
+def unlink_windows_readonly(path, recheck):
+    file_disposition_info_ex = 21
+    delete_file = 0x01
+    ignore_readonly = 0x10
+    delete_access = 0x00010000
+    write_attributes = 0x0100
+    share_read = 0x01
+    handle = open_windows_handle(path, delete_access | write_attributes, sharing=share_read)
+    try:
+        # Keep the verified file open without sharing write or delete access.
+        recheck()
+        set_windows_file_info(handle, file_disposition_info_ex, ctypes.c_uint32(delete_file | ignore_readonly))
+    finally:
+        close_windows_handle(handle)
+
+
+def file_identity(info):
+    return info.st_dev, info.st_ino
+
+
+def file_revision(info):
+    return file_identity(info), info.st_mode, info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def read_state(path):
@@ -61,18 +172,23 @@ def read_state(path):
         initial = path.lstat()
     except FileNotFoundError:
         return MISSING, None
-    if not stat.S_ISREG(initial.st_mode) or initial.st_nlink != 1:
+    if not stat.S_ISREG(initial.st_mode) or initial.st_nlink != 1 or is_reparse_point(initial):
         raise ValueError(f"首期恢复点仅处理普通文件：{path}")
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as handle:
+    with os.fdopen(open_readonly(path), "rb") as handle:
         opened = os.fstat(handle.fileno())
-        if (initial.st_dev, initial.st_ino) != (opened.st_dev, opened.st_ino):
+        if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1 or is_reparse_point(opened)
+                or (WINDOWS and not opened.st_ino) or file_identity(initial) != file_identity(opened)):
             raise ValueError(f"读取时文件已变化：{path}")
         data = handle.read()
         final = os.fstat(handle.fileno())
-    if (opened.st_ctime_ns, opened.st_size) != (final.st_ctime_ns, final.st_size) or path.lstat() != final:
+        current = path.lstat()
+    # Windows may report different mode bits and ctime for a path and an open descriptor.
+    if (file_revision(initial) != file_revision(current) or is_reparse_point(current)
+            or file_revision(opened) != file_revision(final)
+            or (current.st_size, current.st_mtime_ns) != (final.st_size, final.st_mtime_ns)):
         raise ValueError(f"读取时文件已变化：{path}")
     state = {"type": "file", "sha256": hashlib.sha256(data).hexdigest(),
-             "mode": stat.S_IMODE(final.st_mode)}
+             "mode": stat.S_IMODE(current.st_mode)}
     return state, data
 
 
@@ -102,34 +218,52 @@ def index_allows_task_write(repository, name, entry):
     metadata = bytes.fromhex(staged).split(b"\t", 1)[0]
     mode, object_id, _ = metadata.split()
     expected_mode = b"100755" if previous["mode"] & stat.S_IXUSR else b"100644"
+    if WINDOWS:
+        # Windows file attributes do not represent the executable bit in Git's index.
+        expected_mode = bytes.fromhex(entry["index"])[:6] or b"100644"
     if mode != expected_mode:
         return False
     data = git(repository, "cat-file", "blob", object_id.decode("ascii"))
     return hashlib.sha256(data).hexdigest() == previous["sha256"]
 
 
-def atomic_write(path, data, mode=0o600, before_replace=None):
+def atomic_write(path, data, mode=0o600, before_replace=None, replace=os.replace):
     temporary = None
     try:
         with NamedTemporaryFile(dir=path.parent, prefix=".task-restore-", delete=False) as handle:
             temporary = Path(handle.name)
-            os.fchmod(handle.fileno(), mode)
+            if not WINDOWS:
+                os.fchmod(handle.fileno(), mode)
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
+        if WINDOWS:
+            temporary.chmod(mode)
         if before_replace is not None:
             before_replace()
-        os.replace(temporary, path)
+        replace(temporary, path)
+        temporary = None
     finally:
         if temporary is not None:
+            if WINDOWS and not mode & stat.S_IWRITE:
+                with suppress(FileNotFoundError):
+                    temporary.chmod(stat.S_IWRITE)
             temporary.unlink(missing_ok=True)
 
 
 @contextmanager
 def point_lock(point):
-    with (point / "lock").open("a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        yield
+    with (point / "lock").open("a+b") as handle:
+        if WINDOWS:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            yield
 
 
 def save(point, manifest):
@@ -259,11 +393,16 @@ def rollback(point, repository, manifest, apply):
                     or read_state(target_path(repository, name))[0] != entry["after"]):
                 raise ValueError(f"回滚期间路径已变化，已停止：{name}")
 
-        if data is None:
+        after = entry["after"]
+        readonly = WINDOWS and after != MISSING and not after["mode"] & stat.S_IWRITE
+        if data is None and readonly:
+            unlink_windows_readonly(target, recheck)
+        elif data is None:
             recheck()
             target.unlink()
         else:
-            atomic_write(target, data, entry["before"]["mode"], before_replace=recheck)
+            replace = replace_windows_readonly if readonly else os.replace
+            atomic_write(target, data, entry["before"]["mode"], before_replace=recheck, replace=replace)
     print(f"{'回滚' if apply else '预演'}完成，涉及 {len(plan)} 条路径。")
 
 
@@ -279,6 +418,8 @@ def main():
     options = parser.parse_args()
     if not re.fullmatch(r"[\w-]+", options.record):
         parser.error("记录 ID 格式无效")
+    if WINDOWS and hasattr(options, "paths"):
+        options.paths = [name.replace("\\", "/") for name in options.paths]
 
     try:
         repository = Path(git_text(options.repo, "rev-parse", "--show-toplevel")).resolve()

@@ -436,9 +436,9 @@ def check_protection(record, candidate, rows, report, required):
         else:
             worker = Path(__file__).with_name("task_restore_point.py")
             result = subprocess.run(
-                [sys.executable, str(worker), "--repo", str(candidate.repository), "--record",
+                [sys.executable, "-X", "utf8", str(worker), "--repo", str(candidate.repository), "--record",
                  record.record_id, "check-coverage", "--", *candidate.paths],
-                capture_output=True, text=True,
+                capture_output=True, encoding="utf-8",
             )
             if result.returncode:
                 detail = result.stdout.strip() or result.stderr.strip()

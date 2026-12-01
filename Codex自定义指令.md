@@ -1,13 +1,15 @@
 # Codex 本地规则入口
 
-本文件是 `/Users/zhangxiaowei/GitHub/Skills/` 的主规则入口，只负责规则优先级、任务分类与按需加载。除非任务被判定为工程执行任务，否则不要继续加载工程规则文件。
+本文件是规则仓库的主入口，负责规则优先级、任务分类与按需加载。除非任务被判定为工程执行任务，否则不要继续加载工程规则文件。
+
+以实际加载的本文件所在目录作为规则仓库根目录。规则里的 Markdown 本地链接以包含该链接的文件所在目录为基准。被其他项目引用时，在外部 Codex 指令中指向当前机器上的本文件。进入项目目录后，仍从该规则仓库定位后续规则文件。
 
 ## 规则优先级
 
 1. 当前会话中的系统 / developer / 用户显式指令
 2. 本文件定义的本地规则入口
 3. 当前项目自身的 `AGENTS.md`、README、脚本说明等项目级规则
-4. `/Users/zhangxiaowei/GitHub/Skills/core/` 中按需加载的规则文件
+4. 规则仓库 `core/` 中按需加载的规则文件
 5. fallback 规则
 
 若规则冲突，按以上顺序裁决，并说明冲突来源与裁决结果。低优先级规则不得覆盖高优先级规则。
@@ -58,9 +60,9 @@
 
 工程执行任务必须先读取：
 
-- `/Users/zhangxiaowei/GitHub/Skills/core/00-core.md`
-- `/Users/zhangxiaowei/GitHub/Skills/core/10-task-flow.md`
-- `/Users/zhangxiaowei/GitHub/Skills/templates/task-flow-template.md`
+- [核心工程规则](core/00-core.md)
+- [任务流程与落盘规则](core/10-task-flow.md)
+- [任务流程模板](templates/task-flow-template.md)
 
 读取后必须按 `00-core.md` 和 `10-task-flow.md` 完成：
 
@@ -83,7 +85,7 @@
 
 主入口不内置专项规则清单。只有已进入工程执行任务，且需要判断专项规则时，才读取：
 
-- `/Users/zhangxiaowei/GitHub/Skills/core/05-rule-router.md`
+- [专项规则路由](core/05-rule-router.md)
 
 未触发专项判断时，不读取该路由文件。
 
