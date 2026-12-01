@@ -336,11 +336,16 @@ def git(repository, *args):
     return result.stdout
 
 
+def has_explicit_frontend_marker(path):
+    return (not FRONTEND_DIRECTORIES.isdisjoint(path.parts[:-1])
+            or path.suffix in FRONTEND_EXTENSIONS
+            or FRONTEND_CONFIG.match(path.name) is not None)
+
+
 def is_frontend_path(name):
     path = PurePosixPath(name.lower())
     directories = path.parts[:-1]
-    if (FRONTEND_DIRECTORIES.intersection(directories) or path.suffix in FRONTEND_EXTENSIONS
-            or FRONTEND_CONFIG.match(path.name)):
+    if has_explicit_frontend_marker(path):
         return True
     if any(parent == "src" and child in FRONTEND_SRC for parent, child in zip(directories, directories[1:])):
         return True
@@ -350,7 +355,7 @@ def is_frontend_path(name):
     )
 
 
-def read_candidate(repository, require_frontend):
+def read_candidate(repository, require_frontend, non_frontend_paths=()):
     repository = Path(os.fsdecode(git(repository, "rev-parse", "--show-toplevel")).rstrip("\n")).resolve()
     base = git(repository, "rev-parse", "--verify", "HEAD")
     if git(repository, "ls-files", "--unmerged", "-z"):
@@ -364,6 +369,13 @@ def read_candidate(repository, require_frontend):
     staged_fields = staged.split(b"\0")[:-1]
     entries = sorted(zip(staged_fields[1::2], staged_fields[::2]))
     paths = tuple(os.fsdecode(path) for path, _ in entries)
+    excluded = set(non_frontend_paths)
+    outside = sorted(excluded.difference(paths))
+    if outside:
+        raise ValueError(f"非前端声明必须匹配本候选中的仓库相对路径：{', '.join(outside)}")
+    explicit = sorted(path for path in excluded if has_explicit_frontend_marker(PurePosixPath(path.lower())))
+    if explicit:
+        raise ValueError(f"明确的前端改动仍需审查：{', '.join(explicit)}")
     unstaged = {os.fsdecode(path) for path in git(
         repository, "diff", "--name-only", "--no-renames", "--no-ext-diff",
         "--ignore-submodules=none", "-z", "--",
@@ -379,7 +391,7 @@ def read_candidate(repository, require_frontend):
     manifest = b"\0".join(part for entry in entries for part in entry)
     fingerprint = hashlib.sha256(base.strip() + b"\0" + manifest).hexdigest()
     return Candidate(repository, f"sha256:{fingerprint}", paths,
-                     require_frontend or any(is_frontend_path(path) for path in paths))
+                     require_frontend or any(is_frontend_path(path) for path in paths if path not in excluded))
 
 
 def delivery_rows(record, candidate, report):
@@ -625,6 +637,8 @@ def main():
     mode.add_argument("--delivery", action="store_true", help="校验当前候选的交付证据（需要 --record）")
     parser.add_argument("--repo", type=Path, help="待交付 Git 仓库，默认当前目录")
     parser.add_argument("--require-frontend-review", action="store_true", help="按项目上下文补充触发前端审查")
+    parser.add_argument("--non-frontend-path", action="append", default=[], metavar="路径",
+                        help="声明已确认的非前端候选路径，须精确匹配，可重复指定")
     parser.add_argument("--require-protection", action="store_true", help="交付时要求恢复点和安全审查证据")
     options = parser.parse_args()
     if options.delivery and not options.record:
@@ -633,12 +647,13 @@ def main():
         parser.error("--candidate 单独计算待交付版本，请省略 --record")
     if options.require_protection and not options.delivery:
         parser.error("--require-protection 只用于 --delivery")
-    if (options.repo or options.require_frontend_review) and not (options.candidate or options.delivery):
-        parser.error("--repo 和 --require-frontend-review 只用于候选或交付检查")
+    if (options.repo or options.require_frontend_review or options.non_frontend_path) and not (options.candidate or options.delivery):
+        parser.error("--repo、--require-frontend-review 和 --non-frontend-path 只用于候选或交付检查")
+    scope = (options.require_frontend_review, options.non_frontend_path)
     try:
         candidate = None
         if options.candidate or options.delivery:
-            candidate = read_candidate(options.repo or Path.cwd(), options.require_frontend_review)
+            candidate = read_candidate(options.repo or Path.cwd(), *scope)
             print(f"候选版本：{candidate.version}")
         if options.candidate:
             print(f"前端审查：{'必过' if candidate.requires_frontend else '不适用'}")
@@ -647,7 +662,7 @@ def main():
             return 0
         status = inspect(ROOT, options.record, candidate, options.require_protection)
         if status == 0 and options.require_protection:
-            final = read_candidate(candidate.repository, options.require_frontend_review)
+            final = read_candidate(candidate.repository, *scope)
             if final.version != candidate.version:
                 raise ValueError("交付核对期间候选版本已变化，请重新验证")
         return status

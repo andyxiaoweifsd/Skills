@@ -13,10 +13,19 @@
 │   ├── 10-task-flow.md
 │   ├── 20-diff-traceability.md
 │   ├── 30-fallback-policy.md
-│   ├── 40-rn-engineering.md
-│   ├── 41-rn-performance.md
-│   ├── 42-rn-state-effects.md
-│   └── 43-rn-api-dataflow.md
+│   └── technologies/
+│       ├── react-native/
+│       │   ├── README.md
+│       │   ├── 40-rn-engineering.md
+│       │   ├── 41-rn-performance.md
+│       │   ├── 42-rn-state-effects.md
+│       │   └── 43-rn-api-dataflow.md
+│       ├── web/README.md
+│       ├── macos/README.md
+│       ├── windows/README.md
+│       ├── backend/README.md
+│       ├── cli/README.md
+│       └── scripts/README.md
 ├── templates/
 │   ├── task-flow-template.md
 │   ├── diff-template.md
@@ -54,11 +63,13 @@
 
 ### 专项规则路由
 
-工程执行任务需要判断改动追溯、React Native / APP、性能、状态副作用、接口数据流、Web 技术栈或 fallback 时，再读取：
+工程执行任务需要按项目模块或目标平台选择专项规则，或判断改动追溯与 fallback 时，再读取：
 
 - `core/05-rule-router.md`
 
 未触发专项判断时，不读取该文件。
+
+七类技术目录统一以 `README.md` 为默认入口，映射见 [专项规则路由](core/05-rule-router.md#按本次影响的模块选择规则)。混合仓库按本次实际影响的模块和目标平台分别加载入口。
 
 ### 输出改动 / review / diff
 
@@ -69,29 +80,7 @@
 
 ### React Native / APP
 
-仅当任务明确属于 React Native、iOS、Android、小程序、APP 客户端或移动端能力建设时，再读取：
-
-- `core/40-rn-engineering.md`
-- `templates/rn-analysis-template.md`
-
-### 性能问题
-
-仅当任务明确涉及性能、耗时、卡顿、内存、流量、耗电、包体、渲染或启动优化时，再读取：
-
-- `core/41-rn-performance.md`
-- `templates/rn-risk-checklist.md`
-
-### 状态 / 副作用
-
-仅当任务涉及状态管理、Hook、副作用、生命周期、订阅、监听、定时器或资源释放时，再读取：
-
-- `core/42-rn-state-effects.md`
-
-### 数据流 / API
-
-仅当任务涉及接口、分页、刷新、缓存、数据同步、表单提交或请求状态时，再读取：
-
-- `core/43-rn-api-dataflow.md`
+命中移动端路由时，从 [移动端入口](core/technologies/react-native/README.md) 按主题读取同目录的四份专项规则正文和对应模板。
 
 ### fallback
 
@@ -111,6 +100,6 @@
 - 先分类，再加载
 - 最小必要上下文
 - 非工程任务不落盘
-- Web / 后端 / 脚本项目不自动加载 RN 专项规则
+- RN 专项规则按本次受影响的移动端模块与任务主题加载
 - fallback 默认禁用
 - 未读取目标文件不得臆测实现
