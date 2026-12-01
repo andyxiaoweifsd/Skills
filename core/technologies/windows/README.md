@@ -44,8 +44,31 @@ Electron 的渲染进程沿用项目已有的 Web 框架、组件库和测试。
 
 ## 查找和调用 WorkBuddy Skill
 
-1. 在 Codex 中用 `$workbuddy-skill-finder` 按专家名称、包名或交付物查询本机和公开专家目录，例如 `吴八哥`、`ui-designer`、`Electron Windows 打包` 或 `Windows UI Automation`。在 WorkBuddy 中可从「专家·技能·连接器」按名称打开专家或技能。 [WorkBuddy 专家说明](https://open.workbuddy.cn/docs/expert) · [技能市场说明](https://open.workbuddy.cn/docs/skill)
-2. 用专家包的 `plugin.json` 和实际 `SKILL.md` 确认 Skill 名称、用途及入口。调用前核对引用资源、平台、脚本、工具和授权。通用设计参考可按需使用，依赖 WorkBuddy 专用工具的步骤在具备相应能力时执行。
-3. 已知市场 ID 时，用本机专家映射或市场详情页核对。公开专家索引可用名称和包名定位。`ex_xJB03XoyVl9v` 的名称、来源和 Windows 适用范围待核实。
+Codex 和 DeepSeek Harness（DSH）都能从项目根目录的 `.agents/skills/` 发现本仓库内置的 finder。如果在另一个项目中引用本指南，将 finder 的完整目录放到该项目根目录的 `.agents/skills/` 下，保留 `references/` 和 `scripts/`。 [finder 入口](../../../.agents/skills/workbuddy-skill-finder/SKILL.md) · [Codex 扫描目录](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) · [DSH 扫描目录](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/skill-filesystem/README.zh.md)
 
-调用示例：`使用 winui-design 评审这个 WinUI 3 设置页，给出原生控件选择，并检查窗口缩放、键盘焦点、主题和无障碍。`
+| 环境 | 在对话中输入 |
+| --- | --- |
+| Codex | `$workbuddy-skill-finder 查找适合 Electron 设置页评审的 WorkBuddy Skill` |
+| DSH | `/workbuddy-skill-finder 查找适合 Electron 设置页评审的 WorkBuddy Skill` |
+
+finder 支持按专家名称、包名或交付物搜索，例如 `吴八哥`、`ui-designer` 或 `Electron Windows 打包`。没有本机 WorkBuddy 缓存时，可在允许联网的环境查公开专家索引。在 WorkBuddy 客户端中，可从「专家·技能·连接器」按名称打开专家或技能。 [finder 检索说明](../../../.agents/skills/workbuddy-skill-finder/references/discovery.md) · [WorkBuddy 专家说明](https://open.workbuddy.cn/docs/expert) · [技能市场说明](https://open.workbuddy.cn/docs/skill)
+
+用专家包的 `plugin.json` 和实际 `SKILL.md` 核对 Skill 名称、用途和入口。调用前检查引用资源、平台、脚本、工具和授权。通用设计参考可按需使用，依赖 WorkBuddy 专用工具的步骤在具备相应能力时执行。
+
+### 按 `skill_id` 映射调用
+
+如果上层项目的任务字段叫 `skill_id`，可以维护一张明确的映射。下面用已核实的吴八哥专家 ID 演示如何为动效任务选定其包内的 `frontend-dev`。
+
+```json
+{
+  "ex_aG1kvKbq8lPx": {
+    "expert_package": "senior-developer",
+    "skill_name": "frontend-dev"
+  }
+}
+```
+
+1. 收到 `skill_id: "ex_aG1kvKbq8lPx"` 后，查映射得到 `senior-developer` 包和 `frontend-dev`。如果项目还没有这个 Skill，先用 finder 按包名定位并核对完整 Skill 目录，再让当前环境发现它。找不到映射时，先从市场详情页或已知包名核对来源。`ex_xJB03XoyVl9v` 的名称、来源和 Windows 适用范围待核实。
+2. Skill 可用后，在 Codex 输入 `$frontend-dev 评审这个 Electron 界面的转场动效`，或在 DSH 输入 `/frontend-dev 评审这个 Electron 界面的转场动效`。DSH 的模型工具按同一个 Skill 名加载，即 `skill({"name":"frontend-dev"})`。 [DSH 调用说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/skill/tool-skill/README.md)
+
+WinUI 3 项目也可直接按 Skill 名指定任务，例如「使用 `winui-design` 评审这个设置页，给出原生控件选择，并检查窗口缩放、键盘焦点、主题和无障碍」。
