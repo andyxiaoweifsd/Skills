@@ -45,6 +45,7 @@
   - [REC-2026-12-01-03](../ai-task-flows/2026-11-30-AI任务记录只读校验.md#rec-2026-12-01-03)
   - [REC-2026-12-01-04](../ai-task-flows/2026-12-01-集成Windows开发与UI设计技能.md#rec-2026-12-01-04) 补充 Windows 开发、UI 设计和桌面验证的 Skill 路由。
   - [REC-2026-12-01-05](../ai-task-flows/2026-12-01-集成Windows开发与UI设计技能.md#rec-2026-12-01-05) 补充 Electron + TypeScript 专家的分工与 Windows 安装包验证。
+  - [PUBLIC-2026-12-01-01](../public-ai-task-flows/2026/2026-12.md#public-2026-12-01-01) 将 WorkBuddy finder 纳入仓库，并补充 Codex、DSH 和专家 ID 映射的调用指引。
 - 后续缺陷：无
 - 关联代码或入口：[专项规则路由](../../core/05-rule-router.md)
 - 最近更新日期：2026-12-01
