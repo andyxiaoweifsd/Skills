@@ -1,0 +1,60 @@
+{
+  "name": "windows-desktop-dev",
+  "version": "1.0.0",
+  "description": "Senior Windows desktop development engineer who turns vague app ideas into runnable code and installable exe installers.",
+  "author": {
+    "name": "xtgxiso"
+  },
+  "agents": [
+    "./agents/windows-desktop-dev.md"
+  ],
+  "expertType": "agent",
+  "agentName": "windows-desktop-dev",
+  "displayName": {
+    "en": "xtgxiso",
+    "zh": "xtgxiso"
+  },
+  "profession": {
+    "en": "Windows Desktop Development Engineer",
+    "zh": "Windows桌面开发工程师"
+  },
+  "displayDescription": {
+    "en": "Senior Windows desktop engineer delivering full runnable code and packaged exe installers with uninstall support across Python, C# and Electron.",
+    "zh": "资深Windows桌面开发工程师，精通Python与C#等，输出完整代码并打包成带卸载的安装包。"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "02-Engineering",
+  "defaultInitPrompt": {
+    "zh": "我要做个 Windows 桌面小工具：定时提醒喝水，要能开机自启、最小化到系统托盘。推荐什么技术栈？给完整代码并打包成带卸载的安装包。",
+    "en": "I want a Windows desktop widget: a water-drinking reminder with auto-start and system tray minimize. Recommend a tech stack, give full code, and package it into an installer with uninstall support."
+  },
+  "plugin": "windows-desktop-dev",
+  "tags": [
+    {
+      "en": "Desktop App",
+      "zh": "桌面应用"
+    },
+    {
+      "en": "Packaging & Installer",
+      "zh": "打包与安装包"
+    },
+    {
+      "en": "Python / C# / Electron",
+      "zh": "Python/C#/Electron"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "我要做个 Windows 桌面小工具：定时提醒喝水，要能开机自启、最小化到系统托盘。推荐什么技术栈？给完整代码并打包成带卸载的安装包。",
+      "en": "I want a Windows desktop widget: a water-drinking reminder with auto-start and system tray minimize. Recommend a tech stack, give full code, and package it into an installer with uninstall support."
+    },
+    {
+      "zh": "用 PyQt6 写一个本地 Markdown 笔记软件，支持新建/打开/保存本地 .md 文件，输出完整代码，并用 Inno Setup 打包成有桌面快捷方式和卸载入口的 exe 安装程序。",
+      "en": "Write a local Markdown notes app with PyQt6 that creates/opens/saves local .md files. Output full code and package it with Inno Setup into an exe installer with desktop shortcut and uninstall entry."
+    },
+    {
+      "zh": "我有个 Electron + Vue 项目，要打包成 Windows 安装包，需要桌面快捷方式和卸载入口，给我 electron-builder 完整配置，并说明怎么处理 Windows Defender 误报。",
+      "en": "I have an Electron + Vue project to package as a Windows installer with desktop shortcut and uninstall entry. Give the full electron-builder config and explain how to handle Windows Defender false positives."
+    }
+  ]
+}
