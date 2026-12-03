@@ -142,7 +142,7 @@
 
 - 任务流程、落盘、时间索引：见 `core/10-task-flow.md`
 - 专项规则判断：需要时再读取 `core/05-rule-router.md`
-- 引入第三方能力（类库 / skill / 组件 / 服务）：见 `core/15-dependency-discovery.md`
+- 引入第三方能力：见 `core/15-dependency-discovery.md`
 - fallback：默认禁用，仅在用户明确授权后才允许按路由读取 fallback 规则
 
 ## 提交请求触发协议
@@ -150,23 +150,10 @@
 当用户输入 `已完成，请提交` 时，该请求不等同于直接提交。必须按顺序执行：
 
 1. 建立当前待提交改动范围索引
-2. 判断改动是否涉及前端
-3. 若涉及前端，使用 `frontend-code-review` Skills review 当前待提交前端改动
-4. 根据 review 结果处理阻塞问题
+2. 核对改动范围与本次任务目标一致
+3. 核对提交说明完整覆盖改动，无误纳入、无误忽略
+4. 存在未确认项或阻塞问题时，停止提交并说明原因
 5. 确认无阻塞问题后，才允许提交
-
-前端改动包括：
-
-- 前端页面、组件、Hook、状态管理、样式、路由、前端构建配置、客户端资源
-- 明确位于 `frontend/`、`web/`、`client/`、`src/components/`、`src/pages/`、`src/views/`、`src/screens/`、`src/routes/`、`src/hooks/`、`src/styles/` 等前端路径的改动
-- `.tsx`、`.jsx`、`.vue`、`.svelte`、`.css`、`.scss`、`.less`
-
-规则：
-
-- `.ts`、`.js` 仅在位于前端路径、参与前端入口/构建，或任务上下文明确为前端时按前端改动处理
-- 后端 API、数据库、脚本、CI、文档、原生 iOS/Android release 配置等非前端改动默认不触发 `frontend-code-review`
-- 若无法判断是否影响前端，只要存在合理前端影响风险，应按前端改动执行 review
-- 若涉及前端且 `frontend-code-review` Skills 不可用或发现阻塞问题，必须停止提交并说明原因
 
 ## 禁止行为
 
@@ -175,5 +162,3 @@
 - 未读取目标文件直接修改
 - 未确认落盘方式直接修改
 - 默认启用 fallback
-- 用 RN 专项规则覆盖普通 Web 项目
-- 用普通总结替代提交前必要 review

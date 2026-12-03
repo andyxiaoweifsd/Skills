@@ -22,3 +22,7 @@
 | --- | --- | --- |
 | [vercel-react-native-skills](../../../.agents/skills/vercel-react-native-skills/SKILL.md) | RN + Expo 通用最佳实践（列表 / 动画 / 导航 / UI / 状态 / 渲染 / monorepo / 配置） | 需要具体技术选型与代码示例时 |
 | [react-native-best-practices](../../../.agents/skills/react-native-best-practices/SKILL.md) | 性能优化专项（FPS / TTI / bundle / 内存，测量优先） | 性能调优、原生与 Bundle 层优化时 |
+
+## 前端审查
+
+RN / 移动端为前端工程。`.tsx`、`.jsx` 组件、页面、Hook、样式、路由等前端改动，提交前按 [前端审查触发规则](../web/frontend-review.md) 触发 `frontend-code-review`；`ios/`、`android/` 原生构建与 release 配置等非前端改动按项目现有审查规则执行。
