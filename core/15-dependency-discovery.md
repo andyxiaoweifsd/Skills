@@ -11,11 +11,18 @@
 
 ## 流程
 
-### 1. 查：先查有没有现成能力
+### 1. 查：先查本地，再查远程
+
+**第一步 · 先查本地已装**（优先复用，避免重复引入）：
+
+- 本地 skill：`.agents/skills/` 已装的 skill
+- 本地类库：项目 `node_modules`、`package.json`、`requirements.txt` 已声明的依赖
+
+**第二步 · 再查远程**（本地没有时）：
 
 | 能力类型 | 查询方式 |
 | --- | --- |
-| agent skill | `npx skills find <功能>`；先看 `.agents/skills/` 是否已装 |
+| agent skill | `npx skills find <功能>` |
 | 类库（JS / TS） | `npm search <功能>`、查官方文档与生态 |
 | 类库（Python） | 查 PyPI、官方文档与生态 |
 | 组件 / 服务 | 查官方生态、Awesome 列表、社区头部方案 |
