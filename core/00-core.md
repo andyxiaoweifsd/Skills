@@ -142,6 +142,7 @@
 
 - 任务流程、落盘、时间索引：见 `core/10-task-flow.md`
 - 专项规则判断：需要时再读取 `core/05-rule-router.md`
+- 引入第三方能力（类库 / skill / 组件 / 服务）：见 `core/15-dependency-discovery.md`
 - fallback：默认禁用，仅在用户明确授权后才允许按路由读取 fallback 规则
 
 ## 提交请求触发协议
