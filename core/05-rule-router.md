@@ -14,15 +14,23 @@
 2. 各模块沿用通用任务流程，只加载下表命中的默认入口。入口内的专项规则按需读取。
 3. 混合仓库按受影响模块和目标分别加载。共享代码按实际引用或构建范围判断，仅修改服务端时只加载后端入口。桌面改动涉及内嵌 Web 时，同时加载相应的桌面端入口和 Web 入口。
 
-| 模块 | 默认入口 |
-| --- | --- |
-| React Native / APP | [移动端入口](technologies/react-native/README.md) |
-| Web | [Web 入口](technologies/web/README.md) |
-| macOS 桌面端 | [macOS 入口](technologies/macos/README.md) |
-| Windows 桌面端 | [Windows 入口](technologies/windows/README.md) |
-| 后端 | [后端入口](technologies/backend/README.md) |
-| CLI | [CLI 入口](technologies/cli/README.md) |
-| 脚本与自动化 | [脚本入口](technologies/scripts/README.md) |
+| 模块 | 识别信号（项目清单文件与构建配置） | 默认入口 |
+| --- | --- | --- |
+| React Native / APP | `package.json` 依赖含 `react-native` 或 `expo`；或同时存在 `android/`、`ios/` 与 `app.json` | [移动端入口](technologies/react-native/README.md) |
+| Web | `package.json` 依赖含 `next`、`nuxt`、`vite`、`react-dom`、`vue`、`svelte` 之一，且未命中 React Native | [Web 入口](technologies/web/README.md) |
+| macOS 桌面端 | `Package.swift`；`*.xcodeproj` / `*.xcworkspace` 的 target 为 macOS；`package.json` 含 `electron` 且 `electron-builder` 配置含 mac 目标 | [macOS 入口](technologies/macos/README.md) |
+| Windows 桌面端 | `*.csproj` 含 `UseWinUI`、`UseWPF` 或 `UseWindowsForms`；`*.sln`；`package.json` 含 `electron` 且有 Windows 打包配置；`go.mod` 含 `fyne` / `gtk`；`requirements.txt` / `pyproject.toml` 含 `PyQt` / `PySide` | [Windows 入口](technologies/windows/README.md) |
+| 后端 | `pom.xml`、`build.gradle`、`go.mod`、`requirements.txt`、`pyproject.toml`、`Cargo.toml` 且含服务端框架（Spring、Gin、FastAPI、Express、Axum 等） | [后端入口](technologies/backend/README.md) |
+| CLI | `package.json` 含 `bin`；`pyproject.toml` 含 `[project.scripts]`；`Cargo.toml` 含 `[[bin]]` | [CLI 入口](technologies/cli/README.md) |
+| 脚本与自动化 | 本次改动主体为 `scripts/`、`Makefile`、`*.ps1`、`*.sh`、`*.bat` | [脚本入口](technologies/scripts/README.md) |
+| 规则与文档仓库 | 根目录无项目清单文件；排除 `.agents/` 等 vendored 资源后，主体为 `docs/`、`core/`、`templates/` 下的 Markdown，`scripts/` 仅含运维脚本 | [核心工程规则](00-core.md)（无技术栈专项） |
+
+识别约定：
+
+- 只按上表的清单文件与构建配置判定，不以仓库名、文件后缀、执行主机或框架名称作为唯一依据。
+- 命中多个信号时以本次受影响路径确定主模块；仅修改服务端时只取后端入口，桌面端内嵌 Web 改动同时取 Web 入口。
+- 识别结果写入 `[工程模式]` 的「识别工程 / 工程入口」，Skill 与专家使用情况在同一块登记，判定规则见 [核心工程规则](00-core.md#工程模式)。
+- 未命中时按通用流程执行，在 `[工程模式]` 标记「未识别」，并先向用户确认工程类型。
 
 未命中表中模块时，按通用流程和项目现有规则执行。库、框架、SDK、API、CLI 或云服务的当前用法按会话中的 Context7 要求查阅。
 
