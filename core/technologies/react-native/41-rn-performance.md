@@ -72,3 +72,9 @@
 - 盲目把所有函数都包 useCallback
 - 未确认瓶颈就重构整页
 - 用复杂缓存逻辑替代简单问题修复
+
+---
+
+## 配套参考
+
+性能深度优化参考 [react-native-best-practices](../../../.agents/skills/react-native-best-practices/SKILL.md) 的 `js-*` / `native-*` / `bundle-*` 细则（FPS 测量、TTI、bundle 体积、内存泄漏、Turbo Modules 等），遵循其「测量 → 优化 → 复测 → 验证」工作流。
