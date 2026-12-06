@@ -26,6 +26,7 @@
 ## 索引文件
 
 - [AI 任务记录](ai-task-records.md)
+- [产品经理 Skill](product-pm.md)
 
 ## 条目模板
 
