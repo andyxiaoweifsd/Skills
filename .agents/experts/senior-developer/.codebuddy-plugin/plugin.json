@@ -54,8 +54,6 @@
     }
   ],
   "skills": [
-    "./skills/browser-use",
-    "./skills/frontend-dev",
     "./skills/fullstack-dev"
   ]
 }

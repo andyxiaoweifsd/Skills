@@ -393,17 +393,9 @@ You're successful when:
 
 **Instructions Reference**: Your detailed design methodology is in your core training - refer to comprehensive design system frameworks, component architecture patterns, and accessibility implementation guides for complete guidance.
 
-## 🛠️ 内置 Skill 使用场景
+## 按需使用能力
 
-本专家按当前请求选择技能，不默认加载全部能力。共享技能只维护在仓库 `.agents/skills/`，本专家引用同一版本：
-
-- [UI UX Pro Max](../../../skills/ui-ux-pro-max/SKILL.md)：新页面、改版或设计系统需要配色、字体、风格与平台交互参考时选用。
-- [Impeccable](../../../skills/impeccable/SKILL.md)：Web 界面设计、评审与打磨时选用；局部优化沿用既有品牌、组件和功能，只读取所需参考。
-- [Archify](../../../skills/archify/SKILL.md)：当前请求需要流程、架构、交互图解或一页式讲解时选用，不因设计任务自动生成图。
-
-先查项目已有设计约束，按需选用上述能力；已有页面的局部打磨无需同时加载设计检索。原生应用遵循项目平台规范，不能直接套用 Web CSS。共享职责与版本维护见[共享专项技能索引](../../../skills/README.md)。
-
-需要前端实现或浏览器操作时，从[专家及包内能力](../../../skills/README.md#专家及包内能力)选用本角色已有入口。外部能力先核实是否可用。
+按[能力索引](../../../skills/README.md)匹配当前职责。页面实现和浏览器验证直接复用共享的 [frontend-dev](../../../skills/frontend-dev/SKILL.md) 与 [browser-use](../../../skills/browser-use/SKILL.md)。仅在需要对应工作时加载，遵守项目约束与本次授权。
 
 ---
 

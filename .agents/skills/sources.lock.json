@@ -11,7 +11,12 @@
         "Pinned to parent of e2304317 which removed the skill from the default branch",
         "Adapted review intent and pre-commit routing for Web, React Native, WebView and desktop renderers",
         "Replaced upstream-only relative references with packaged guidance and target-project contract checks. Dify rules apply only to its own package and consumers."
-      ]
+      ],
+      "required_files": [
+        "references/code-quality.md",
+        "references/testing.md"
+      ],
+      "content_sha256": "235a18a7da25e8d19ec0982eab85e05674be56a1253189bbc96c601b12cc9654"
     },
     "impeccable": {
       "repository": "https://github.com/pbakaus/impeccable",
@@ -27,7 +32,12 @@
         "Aligned context collection and refinement with confirmed project intent",
         "Added attribution and license text",
         "Repaired 6 inherited Markdown links in 3 reference files"
-      ]
+      ],
+      "required_files": [
+        "LICENSE",
+        "references/audit.md"
+      ],
+      "content_sha256": "372046b61864cdf8da57e35f65517b448f829d9466f78321bcba1ac5fcf55a49"
     },
     "ui-ux-pro-max": {
       "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
@@ -41,7 +51,13 @@
         "Preserved complete skill directory and root license",
         "Normalized shared script paths and discovery metadata",
         "Scoped integration and disabled unauthorized fallback guidance"
-      ]
+      ],
+      "required_files": [
+        "LICENSE",
+        "scripts/search.py",
+        "data/ux-guidelines.csv"
+      ],
+      "content_sha256": "89f724487bf971bd529378f9386f99b61339baba7bc1e4c0973b42f954eba3b6"
     },
     "archify": {
       "repository": "https://github.com/tt-a1i/archify",
@@ -57,7 +73,109 @@
         "Require ARCHIFY_UPDATE_CHECK_DISABLED=1 for local commands",
         "Disabled unauthorized fallback and implicit personal configuration writes",
         "Routed architecture reviews to read-only source inspection and chat findings; generate analysis files only on artifact requests"
+      ],
+      "required_files": [
+        "LICENSE",
+        "bin/archify.mjs",
+        "assets/template.html",
+        "package.json",
+        "examples/cache-miss-request.sequence.json"
+      ],
+      "content_sha256": "403474f72f4f58d4790a07a361d8ef663fd0de14b258254bc2a37f2daac59c5a"
+    },
+    "browser-use": {
+      "distribution": "local-repository",
+      "local_import_commit": "3c968d2b3ed7d0de1410ec1eca6401f080151cf1",
+      "original_paths": [
+        ".agents/experts/ui-designer/skills/browser-use",
+        ".agents/experts/senior-developer/skills/browser-use"
+      ],
+      "license": "MIT",
+      "version": "2.0.0",
+      "local_changes": [
+        "合并相同的 2.0.0 包，复用原许可，按实际授权调用。"
+      ],
+      "required_files": [
+        "LICENSE",
+        "references/multi-session.md",
+        "references/cdp-python.md"
+      ],
+      "content_sha256": "649a4690f4f2d475fb1477b4a33fa95f3f1296dab6ba009f8094948884302549"
+    },
+    "frontend-dev": {
+      "distribution": "local-repository",
+      "local_import_commit": "3c968d2b3ed7d0de1410ec1eca6401f080151cf1",
+      "original_paths": [
+        ".agents/experts/ui-designer/skills/frontend-dev",
+        ".agents/experts/senior-developer/skills/frontend-dev"
+      ],
+      "license": "MIT",
+      "version": "1.1.0",
+      "local_changes": [
+        "以 1.1.0 流程和设计规则为基础，将 0.1.1 的布局、动效、文案及艺术创作资料放入 references/production.md，按需使用媒体脚本。"
+      ],
+      "required_files": [
+        "references/design-rules.md",
+        "references/production.md",
+        "templates/viewer.html",
+        "templates/generator_template.js",
+        "scripts/minimax_image.py",
+        "scripts/minimax_video.py",
+        "scripts/minimax_music.py",
+        "scripts/minimax_tts.py"
+      ],
+      "content_sha256": "f6bf936ca269d6b4e4332c9f9869c4f117ad1e66f4f03748bcd1f5968ab3fe9e"
+    },
+    "react-native-best-practices": {
+      "distribution": "local-repository",
+      "local_import_commit": "5c273e958935118b302bbfb16e6a3787a325fad1",
+      "original_paths": [
+        ".agents/skills/react-native-best-practices"
+      ],
+      "required_files": [
+        "references/bundle-analyze-js.md"
+      ],
+      "content_sha256": "0f2fd6c265addf659f6146b96733170a104646c90468b55af6e002de1b53f7cd",
+      "local_changes": [
+        "标明 upgrading-react-native 为可选外部资料，不再链接到未打包的文件。"
       ]
+    },
+    "vercel-react-native-skills": {
+      "distribution": "local-repository",
+      "local_import_commit": "5c273e958935118b302bbfb16e6a3787a325fad1",
+      "original_paths": [
+        ".agents/skills/vercel-react-native-skills"
+      ],
+      "version": "1.0.0",
+      "required_files": [
+        "AGENTS.md",
+        "rules/_sections.md"
+      ],
+      "content_sha256": "54c634e195fe37af0cde3aab03e988f6a501b6f6ed34f67b2dadd604baa9e0ef"
+    },
+    "winui-app": {
+      "distribution": "local-repository",
+      "local_import_commit": "242bb4b814956bbbf1a8e2bc367ea6b20dc0af13",
+      "original_paths": [
+        ".agents/skills/winui-app"
+      ],
+      "required_files": [
+        "LICENSE.txt",
+        "references/_sections.md"
+      ],
+      "content_sha256": "3682826a8a895c0458d14d840b1dc74ab8d1c0f2c630944899813a627e8072f9"
+    },
+    "workbuddy-skill-finder": {
+      "distribution": "local-repository",
+      "local_import_commit": "86a1736c7e9c3fc9fc5a090a4940c3f0915a13d9",
+      "original_paths": [
+        ".agents/skills/workbuddy-skill-finder"
+      ],
+      "required_files": [
+        "scripts/find_workbuddy.py",
+        "references/discovery.md"
+      ],
+      "content_sha256": "85f1ec024cd054162485c82d248927b413e8d7876a21f116aa110a0b9f501ab1"
     }
   }
 }

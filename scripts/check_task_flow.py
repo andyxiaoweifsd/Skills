@@ -98,12 +98,16 @@ class Section:
 
 
 def read_sections(root, path):
+    return parse_sections(path, (root / path).read_text(encoding="utf-8-sig"))
+
+
+def parse_sections(path, content):
     sections = []
     current = None
     active_field = None
     fence = ""
     week = ""
-    for line, text in enumerate((root / path).read_text(encoding="utf-8-sig").splitlines(), 1):
+    for line, text in enumerate(content.removeprefix("\ufeff").splitlines(), 1):
         marker = FENCE.match(text)
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2].strip():
@@ -607,17 +611,33 @@ def check_delivery(root, record, candidate, report, require_protection=False):
         print(f"前端审查不适用：待交付范围未触发 {FRONTEND_SKILL}。")
 
 
+def time_entries(path, content):
+    return [
+        section for section in parse_sections(path, content)
+        if section.record_id or section.fields.keys() & {"来源载体", "记录 ID", "工作日期", "日期"}
+    ]
+
+
 def read_time_indexes(root):
     months = {}
     for file in sorted((root / TIME).glob("*/*.md")):
         if not re.fullmatch(r"[0-9]{4}[-_]?[0-9]{1,2}", file.stem):
             continue
         path = file.relative_to(root)
-        months[path] = [
-            section for section in read_sections(root, path)
-            if section.record_id or section.fields.keys() & {"来源载体", "记录 ID", "工作日期", "日期"}
-        ]
+        months[path] = time_entries(path, file.read_text(encoding="utf-8-sig"))
     return months
+
+
+def read_sources(root):
+    sources = {}
+    for directory, pattern in ((PRIVATE, "**/*.md"), (PUBLIC, "*/*.md")):
+        for file in sorted((root / directory).glob(pattern)):
+            path = file.relative_to(root)
+            sources[path] = [
+                section for section in read_sections(root, path)
+                if section.record_id or section.fields.keys() & {"记录 ID", "记录类型"}
+            ]
+    return sources
 
 
 def inspect(root, requested, candidate=None, require_protection=False):
@@ -627,14 +647,7 @@ def inspect(root, requested, candidate=None, require_protection=False):
         raise ValueError(f"记录根目录不存在或不是目录：{root}")
     if not any((root / directory).is_dir() for directory in (PRIVATE, PUBLIC)):
         raise ValueError(f"在 {root} 下找不到任务记录目录 {PRIVATE} 或 {PUBLIC}")
-    sources = {}
-    for directory, pattern in ((PRIVATE, "**/*.md"), (PUBLIC, "*/*.md")):
-        for file in sorted((root / directory).glob(pattern)):
-            path = file.relative_to(root)
-            sources[path] = [
-                section for section in read_sections(root, path)
-                if section.record_id or section.fields.keys() & {"记录 ID", "记录类型"}
-            ]
+    sources = read_sources(root)
     records = [record for group in sources.values() for record in group]
     months = read_time_indexes(root)
     entries = [(path.stem, section) for path, sections in months.items() for section in sections]
@@ -707,7 +720,7 @@ def inspect(root, requested, candidate=None, require_protection=False):
         if candidate is not None:
             check_delivery(root, record, candidate, report, require_protection)
 
-    feature_fields = ("初始功能任务", "后续延续任务", "后续缺陷")
+    feature_fields = ("初始功能任务", "后续延续任务", "后续缺陷", "自动关联")
     checked_features = features if not requested else [
         section for section in features if section.heading == records[0].value("功能追踪键")
     ]

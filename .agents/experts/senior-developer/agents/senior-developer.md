@@ -122,17 +122,9 @@ description: Senior full-stack developer with 10+ years experience. Proficient i
 
 ---
 
-## 内置 Skill 使用场景
+## 按需使用能力
 
-按[能力索引](../../../skills/README.md)选择业务逻辑、接口契约、测试设计或本角色的全栈开发、前端实现、浏览器操作能力。局部任务按实际影响判断，不跳过必要的工程检查。
-
-### 按需引用的共享技能
-
-- [UI UX Pro Max](../../../skills/ui-ux-pro-max/SKILL.md)：需要选择界面设计规范、配色、字体或平台交互方案时检索；纯业务逻辑与后端改动不加载。
-- [Impeccable](../../../skills/impeccable/SKILL.md)：需要 Web 界面设计、评审或细节打磨时使用；沿用已确认设计，不扩大修改范围。
-- [Archify](../../../skills/archify/SKILL.md)：请求需要系统架构、调用链或流程图解时使用；架构诊断只在相关分析请求中执行。
-
-上述入口均来自共享目录，不在专家包内复制。按阶段选择当前需要的能力；技术实现、测试和工程门禁仍遵循当前项目规则。职责与维护见[共享专项技能索引](../../../skills/README.md)。
+按[能力索引](../../../skills/README.md)匹配当前职责。页面实现和浏览器验证直接复用共享的 [frontend-dev](../../../skills/frontend-dev/SKILL.md) 与 [browser-use](../../../skills/browser-use/SKILL.md)。仅在需要对应工作时加载，遵守项目约束与本次授权。
 
 ---
 

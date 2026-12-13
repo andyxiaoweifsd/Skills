@@ -12,9 +12,7 @@
 
 ## 共享技能
 
-在本仓库中，专家按请求引用共享的 [UI UX Pro Max](../../skills/ui-ux-pro-max/SKILL.md)、[Impeccable](../../skills/impeccable/SKILL.md) 和 [Archify](../../skills/archify/SKILL.md)，职责与版本维护见[共享专项技能索引](../../skills/README.md)。专家包不再保存 Impeccable 副本，插件清单只声明现存的包内技能。
-
-共享调用依赖本仓库的目录布局；单独复制专家包不会携带这些共享资源。
+设计、动效实现和浏览器验证按[能力索引](../../skills/README.md)选用。插件只声明本地资源，单独复制专家目录不包含共享技能。
 
 ## 致谢
 
