@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-13",
+  "skills": {
+    "frontend-code-review": {
+      "repository": "https://github.com/langgenius/dify",
+      "commit": "5244c1b46768008960e8c4be67cb3991afebe808",
+      "source_path": ".agents/skills/frontend-code-review",
+      "license": "Apache-2.0（dify 上游附加条款）",
+      "local_changes": [
+        "Pinned to parent of e2304317 which removed the skill from the default branch",
+        "Adapted review intent and pre-commit routing for Web, React Native, WebView and desktop renderers",
+        "Replaced upstream-only relative references with packaged guidance and target-project contract checks. Dify rules apply only to its own package and consumers."
+      ]
+    },
+    "impeccable": {
+      "repository": "https://github.com/pbakaus/impeccable",
+      "distribution": "existing-workbuddy-adaptation",
+      "version": "2.0.0",
+      "local_import_commit": "8551e20482faba235f3de75494a4ed3fa4bcdea0",
+      "original_path": ".agents/experts/ui-designer/skills/impeccable",
+      "upstream_commit": null,
+      "license": "Apache-2.0",
+      "local_changes": [
+        "Moved intact reference collection to shared directory; removed old expert-owned copy",
+        "Normalized metadata and scoped discovery to Web UI",
+        "Aligned context collection and refinement with confirmed project intent",
+        "Added attribution and license text",
+        "Repaired 6 inherited Markdown links in 3 reference files"
+      ]
+    },
+    "ui-ux-pro-max": {
+      "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "tag": "v2.15.0",
+      "commit": "a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5",
+      "source_path": ".claude/skills/ui-ux-pro-max",
+      "archive_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/archive/a38d04c3d5c298c851dbe5e6ee1965ee3de42cb5.zip",
+      "archive_sha256": "004a5e7814ae5921b2ea9983c6e7635b8513b8f39cc2ed39a2d32113da9ae1fd",
+      "license": "MIT",
+      "local_changes": [
+        "Preserved complete skill directory and root license",
+        "Normalized shared script paths and discovery metadata",
+        "Scoped integration and disabled unauthorized fallback guidance"
+      ]
+    },
+    "archify": {
+      "repository": "https://github.com/tt-a1i/archify",
+      "tag": "v3.3.5",
+      "commit": "9045d28304f325409b5170198633bb653fc203b9",
+      "asset_url": "https://github.com/tt-a1i/archify/releases/download/v3.3.5/archify.zip",
+      "archive_sha256": "9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277",
+      "source_path": "archify",
+      "license": "Apache-2.0; historical MIT and bundled component notices retained",
+      "local_changes": [
+        "Preserved complete 511-file release skill package",
+        "Scoped discovery and defaulted Explainer to on-demand",
+        "Require ARCHIFY_UPDATE_CHECK_DISABLED=1 for local commands",
+        "Disabled unauthorized fallback and implicit personal configuration writes",
+        "Routed architecture reviews to read-only source inspection and chat findings; generate analysis files only on artifact requests"
+      ]
+    }
+  }
+}

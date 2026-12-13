@@ -10,7 +10,9 @@
 
 | 调用阶段 | 可选专家或 Skill | 适用场景和职责 |
 | --- | --- | --- |
-| 界面设计 | [像素君 Sam（`ui-designer`）](../../../.agents/experts/ui-designer/agents/ui-designer.md)、[`impeccable`](../../../.agents/experts/ui-designer/skills/impeccable/SKILL.md) | 新建或改版页面，或需要专门处理响应式布局、阅读层级、导航、空状态和可访问性时，在实现前确定设计方案。 |
+| 设计参考与规范 | [像素君 Sam（`ui-designer`）](../../../.agents/experts/ui-designer/agents/ui-designer.md)、[UI UX Pro Max](../../../.agents/skills/ui-ux-pro-max/SKILL.md) | 新建或改版页面、选择配色字体或建立设计系统时，先复用项目规范，再检索适用的设计参考。 |
+| 界面设计与打磨 | [Impeccable](../../../.agents/skills/impeccable/SKILL.md) | 需要专门处理响应式布局、阅读层级、导航、空状态、可访问性或细节评审时选用；局部打磨保留现有设计身份和功能。 |
+| 架构与流程图解 | [Archify](../../../.agents/skills/archify/SKILL.md) | 当前请求需要架构、流程、调用链或一页式讲解时选用；不作为所有 Web 任务的默认步骤。 |
 | 技术方案与实现 | [吴八哥 Will（`senior-developer`）](../../../.agents/experts/senior-developer/agents/senior-developer.md) | 新建 Web 模块、涉及多页面流程或较复杂交互时，负责模块拆分、实现和构建验证。 |
 | 动效与媒体实现 | [`frontend-dev`](../../../.agents/experts/senior-developer/skills/frontend-dev/SKILL.md) | 页面需要复杂动效或生成式媒体时，用于实现动效或生成所需素材。 |
 | 接口设计与前后端联调 | [`fullstack-dev`](../../../.agents/experts/senior-developer/skills/fullstack-dev/SKILL.md) | 同时涉及 API、鉴权或服务端集成时，用于接口设计和联调。按本次实际影响加载适用的[后端规则](../backend/README.md)。 |
@@ -20,4 +22,4 @@
 
 ## 提交前必用的 Skill
 
-当用户输入「已完成，请提交」，且当前待提交改动涉及前端时，提交前必须调用 `frontend-code-review`。核对待提交范围后审查实际候选差异，确认审查和验证证据均对应当前候选版本。执行顺序及提交条件见 [前端审查触发规则](frontend-review.md)。
+用户要求提交且待提交改动涉及前端时，按[前端审查触发规则](frontend-review.md)调用 `frontend-code-review`，核对实际候选及同版本证据。

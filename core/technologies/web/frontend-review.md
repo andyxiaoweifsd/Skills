@@ -1,10 +1,10 @@
 # 前端审查触发规则（frontend-code-review）
 
-前端工程在提交前，命中前端改动时使用 `frontend-code-review` Skills 做审查。本规则只归前端工程使用，非前端项目不适用。
+按实际模块判断，覆盖独立 Web、React Native、WebView 内的网页及 Electron 等桌面渲染层。混合项目只审查涉及前端的改动及其直接契约。
 
 ## 触发条件
 
-当用户输入 `已完成，请提交`，且当前待提交改动涉及前端时，提交前 review 必须使用 `frontend-code-review` Skills。
+按[提交请求触发协议](../../00-core.md#提交请求触发协议)识别提交意图。用户要求提交且命中前端改动时，必须使用 `frontend-code-review`。单独要求审查时按指定范围只读评审，保留实际发现和未验证项。
 
 ## 执行顺序
 
@@ -26,7 +26,8 @@
 
 ## Skills 要求
 
-- 若存在前端改动且本地未安装 `frontend-code-review` Skills，先执行 `npx skills add https://github.com/langgenius/dify --skill frontend-code-review`
+- 前端改动必须使用指定的 `frontend-code-review`。先按[共享专项技能索引](../../../.agents/skills/README.md)在规则仓库查找该名称，命中即直接调用。共享目录没有时，再核对业务项目及当前环境中已安装的同名技能。
+- 核对所选版本支持目标平台，按目标项目约定审查。缺少可用版本时，按[来源记录](../../../.agents/skills/sources.lock.json)和[能力引入规则](../../15-dependency-discovery.md)恢复已适配的共享包并验证引用。上游原版的路径和适用范围与本地适配版有差异。
 - 若安装失败、Skills 不可用或 review 无法完成，必须停止提交并说明阻塞原因
 - 禁止使用未指定 Skills 的普通 review 代替本规则
 - 禁止前端改动先提交再 review

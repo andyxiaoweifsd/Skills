@@ -10,6 +10,12 @@
 - 评审现有 UI 设计并提出优化方案
 - 输出生产级界面代码
 
+## 共享技能
+
+在本仓库中，专家按请求引用共享的 [UI UX Pro Max](../../skills/ui-ux-pro-max/SKILL.md)、[Impeccable](../../skills/impeccable/SKILL.md) 和 [Archify](../../skills/archify/SKILL.md)，职责与版本维护见[共享专项技能索引](../../skills/README.md)。专家包不再保存 Impeccable 副本，插件清单只声明现存的包内技能。
+
+共享调用依赖本仓库的目录布局；单独复制专家包不会携带这些共享资源。
+
 ## 致谢
 
 本专家的 agent prompt 精确复制自 [agency-agents](https://github.com/msitarzewski/agency-agents)（MIT License，来源 `design/design-ui-designer.md`），并在开发过程中使用了以下开源字体与项目，在此致谢：

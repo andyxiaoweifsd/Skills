@@ -5,7 +5,7 @@
   "expertType": "agent",
   "agentName": "ui-designer",
   "agents": ["./agents/ui-designer.md"],
-  "skills": ["./skills/impeccable", "./skills/frontend-dev", "./skills/browser-use"],
+  "skills": ["./skills/frontend-dev", "./skills/browser-use"],
   "displayName": { "en": "Sam", "zh": "像素君" },
   "profession": { "en": "UI Designer", "zh": "UI设计师" },
   "displayDescription": {

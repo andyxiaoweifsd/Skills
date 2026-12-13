@@ -15,7 +15,7 @@
 
 **第一步 · 先查本地已装**（优先复用，避免重复引入）：
 
-- 本地 skill：`.agents/skills/` 已装的 skill
+- Skill：先按[共享专项技能索引](../.agents/skills/README.md)匹配规则仓库中的技能，命中即原位使用。共享目录无合适项时，再核对业务项目和当前环境中已有的技能。任何一处已提供所需能力，即结束发现流程。
 - 本地类库：项目 `node_modules`、`package.json`、`requirements.txt` 已声明的依赖
 
 **第二步 · 再查远程**（本地没有时）：
@@ -47,7 +47,7 @@
 
 ### 3. 装：符合才装
 
-- skill：`npx skills add <owner/repo@skill> -g -y`
+- Skill：确需新增且通过质检时，按任务约定选择安装位置。跨项目共享的技能放在规则仓库的 `.agents/skills/`，项目专用技能放在业务项目，用户指定全局使用时才选择全局范围。记录实际来源、固定版本或提交。
 - 类库：`npm install <pkg>@<version>` / `pip install <pkg>==<version>`（锁版本）
 
 ### 4. 实现：按它的逻辑走

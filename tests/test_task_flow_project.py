@@ -1,0 +1,228 @@
+"""CLI regression tests for selecting a project's task records."""
+
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+CHECKER = Path(__file__).resolve().parents[1] / "scripts/check_task_flow.py"
+RECORD = "TEST-2030-01-07-01"
+SOURCE = Path("docs/ai-task-flows/work.md")
+INDEX = Path("docs/ai-task-time-index/2030/2030-01.md")
+INVALID_STATUS = "错误项目专用状态"
+
+
+def write_archive(root, status, version=None):
+    for relative in (SOURCE, INDEX):
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+    common = f"- 标题：项目记录\n- 工作日期：2030-01-07\n- 当前状态：{status}\n- 产出摘要：校验范围\n"
+    record = f"## {RECORD}\n{common}- 记录类型：新需求\n- 版本号：1.0\n- 验证：已执行验收\n"
+    if version:
+        record += "  - 评审要求：无 | 仅修改说明文本，未影响界面或业务规则\n"
+        record += "  - 交付测试要求：T1 | 核对项目内容\n"
+        record += f"  - 交付测试：{version} | T1 | 通过 | 0 | 临时项目验收通过\n"
+    (root / SOURCE).write_text(record, encoding="utf-8")
+    (root / INDEX).write_text(
+        f"## 2030-W02\n### {RECORD}\n{common}- 来源载体：{SOURCE.as_posix()}\n",
+        encoding="utf-8",
+    )
+
+
+class TaskFlowProjectTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        self.business = self.create_project("business")
+        self.other = self.create_project("other")
+        write_archive(self.business, "已完成")
+        write_archive(self.other, INVALID_STATUS)
+
+    def create_project(self, name):
+        project = self.root / name
+        (project / "src").mkdir(parents=True)
+
+        def git(*args):
+            subprocess.run(
+                ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
+                cwd=project, env=self.env, check=True, capture_output=True,
+            )
+
+        git("init", "--template=")
+        git("commit", "--allow-empty", "-m", "initial")
+        (project / "scope.txt").write_text(name + "\n", encoding="utf-8")
+        git("add", "--", "scope.txt")
+        return project
+
+    def files_to_protect(self):
+        paths = [*self.root.rglob("docs/**/*.md"), *self.root.glob("*/.git/index")]
+        return {path: path.read_bytes() for path in paths}
+
+    def cli(self, cwd, *args):
+        before = self.files_to_protect()
+        result = subprocess.run(
+            [sys.executable, "-B", str(CHECKER), *args], cwd=cwd, env=self.env,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8",
+        )
+        self.assertEqual(self.files_to_protect(), before, "校验修改了归档或 Git 暂存区")
+        return result
+
+    def assert_success(self, result):
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def candidate(self, cwd, *args):
+        result = self.cli(cwd, "--candidate", *args)
+        self.assert_success(result)
+        self.assertIn("- scope.txt", result.stdout)
+        self.assertIn("前端审查：不适用", result.stdout)
+        self.assertNotIn("条源记录", result.stdout)
+        match = re.search(r"候选版本：(sha256:[0-9a-f]{64})", result.stdout)
+        self.assertIsNotNone(match, result.stdout)
+        return match[1]
+
+    def test_default_record_from_nested_directory(self):
+        self.assert_success(self.cli(self.business / "src", "--record", RECORD))
+        invalid = self.cli(self.other / "src", "--record", RECORD)
+        self.assertNotEqual(invalid.returncode, 0, invalid.stdout)
+        self.assertIn(INVALID_STATUS, invalid.stdout)
+
+    def test_repo_redirects_both_strict_check_and_inspection(self):
+        target = self.other / "src"
+        invalid = self.cli(self.business / "src", "--repo", target, "--record", RECORD)
+        self.assertNotEqual(invalid.returncode, 0, invalid.stdout)
+        self.assertIn(INVALID_STATUS, invalid.stdout)
+        scan = self.cli(self.business / "src", "--repo", target)
+        self.assert_success(scan)  # Whole-archive inspection reports historical issues as notices.
+        self.assertIn(INVALID_STATUS, scan.stdout)
+        self.assertIn("1 条源记录、1 条时间索引", scan.stdout)
+
+    def test_delivery_uses_candidate_projects_archive(self):
+        version = self.candidate(self.business / "src")
+        write_archive(self.business, "已完成", version)
+        args = ("--delivery", "--record", RECORD)
+        self.assert_success(self.cli(self.business / "src", *args))
+        self.assert_success(self.cli(self.other / "src", *args, "--repo", self.business))
+        invalid = self.cli(self.business, *args, "--repo", self.other)
+        self.assertNotEqual(invalid.returncode, 0, invalid.stdout)
+        self.assertIn(INVALID_STATUS, invalid.stdout)
+
+    def test_explicit_archive_and_candidate_can_live_in_different_locations(self):
+        archive = self.business / "central-archive"
+        version = self.candidate(self.business, "--repo", self.other / "src")
+        write_archive(archive, "已完成", version)
+        args = ("--repo", self.other, "--records-root", archive, "--record", RECORD)
+        self.assert_success(self.cli(self.root, *args))
+        self.assert_success(self.cli(self.root, *args, "--delivery"))
+
+    def test_candidate_only_works_without_task_records(self):
+        unarchived = self.create_project("candidate-only")
+        self.assertEqual(self.candidate(unarchived / "src"), self.candidate(self.other, "--repo", unarchived))
+
+    def test_missing_archive_fails_without_using_working_directory_records(self):
+        empty = self.root / "empty"
+        empty.mkdir()
+        scan = self.cli(empty)
+        self.assertNotEqual(scan.returncode, 0, scan.stdout)
+        for args in (("--repo", empty), ("--records-root", empty), ("--records-root", empty, "--record", RECORD)):
+            with self.subTest(args=args):
+                result = self.cli(self.business / "src", *args)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+
+    def delivery(self, status="已完成", summary="已核对说明内容", evidence=""):
+        write_archive(self.business, status)
+        source = self.business / SOURCE
+        record = source.read_text().replace("已执行验收", summary)
+        source.write_text(record + evidence, encoding="utf-8")
+        return self.cli(self.business, "--delivery", "--record", RECORD)
+
+    def test_delivery_readiness_is_stricter_than_record_inspection(self):
+        evidence = "  - 评审要求：无 | 仅说明文本\n  - 交付测试要求：无 | 仅人工核对文案\n"
+        for state in ("未开始", "已阻塞", "进行中"):
+            with self.subTest(state=state):
+                failed = self.delivery(status=state, evidence=evidence)
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn("当前状态", failed.stdout)
+                self.assert_success(self.cli(self.business, "--record", RECORD))
+        for summary in ("待验证", "待验证。", "未验证", "待确认", "待验证\n  - 环境：本机"):
+            with self.subTest(summary=summary):
+                failed = self.delivery(summary=summary, evidence=evidence)
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn("验证结论", failed.stdout)
+        self.assert_success(self.delivery(status="已闭环", evidence=evidence))
+
+    def test_repeated_fields_cannot_erase_blockers_or_required_tests(self):
+        evidence = "  - 评审要求：无 | 仅说明文本\n  - 交付测试要求：无 | 仅核对文案\n"
+        for prior in ("  - 阻塞问题：B1 | 未决 | 用户待确认", "  - 交付测试要求：T1 | 回归"):
+            with self.subTest(prior=prior):
+                failed = self.delivery(evidence=prior + "\n- 验证：已处理\n" + evidence)
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn("验证", failed.stdout)
+                self.assertIn("重复", failed.stdout)
+        failed = self.delivery(evidence=evidence + "- 当前状态：已完成\n")
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("重复", failed.stdout)
+        failed = self.delivery(evidence=evidence + "- 阻塞问题：B1 | 未决 | 需求冲突\n")
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("应缩进", failed.stdout)
+
+    def test_delivery_requires_declared_reviews_on_same_candidate(self):
+        version = self.candidate(self.business)
+        scope = "  - 评审要求：设计，业务逻辑 | 原型与半径限制\n"
+        tests = "  - 交付测试要求：T1 | 边界\n" + f"  - 交付测试：{version} | T1 | 通过 | 0 | 边界回归\n"
+        design = f"  - 交付审查：{version} | 设计 | 通过 | 核对原型控件\n"
+        logic = f"  - 交付审查：{version} | 业务逻辑 | 通过 | 半径上下限\n"
+        self.assert_success(self.delivery(evidence=scope + design + logic + tests))
+        for missing, evidence in (
+            ("评审要求", tests),
+            ("设计", scope + logic + tests),
+            ("业务逻辑", scope + design + tests),
+            ("过期", scope + design + logic.replace(version, "old") + tests),
+            ("未通过", scope + design + logic.replace("通过", "待验证") + tests),
+            ("验证证据", scope + design + logic.replace("半径上下限", "待验证") + tests),
+            ("只能声明一次", scope + scope + design + logic + tests),
+            ("评审要求", scope.replace("设计", "无") + tests),
+            ("评审要求", scope.replace("设计", "业务逻辑") + logic + tests),
+            ("依据", "  - 评审要求：无 | 待补充\n" + tests),
+            ("依据", "  - 评审要求：无 | 说明文本\n  - 交付测试要求：无 | 无\n"),
+        ):
+            with self.subTest(expected=missing, evidence=evidence):
+                failed = self.delivery(evidence=evidence)
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn(missing, failed.stdout)
+
+    def test_frontend_review_cannot_substitute_for_a_required_direction(self):
+        path = self.business / "src/Screen.tsx"
+        path.write_text("export const title = 'Radius'\n", encoding="utf-8")
+        subprocess.run(["git", "add", "src/Screen.tsx"], cwd=self.business, env=self.env, check=True)
+        result = self.cli(self.business, "--candidate")
+        self.assert_success(result)
+        self.assertIn("前端审查：必过", result.stdout)
+        version = re.search(r"sha256:[0-9a-f]{64}", result.stdout)[0]
+        requirements = "  - 评审要求：设计 | 半径标签\n  - 交付测试要求：无 | 仅文案，已人工比对\n"
+        review = f"  - 交付审查：{version} | frontend-code-review | 通过 | 核对差异\n"
+        design = f"  - 交付审查：{version} | 设计 | 通过 | 核对实际标签\n"
+        for missing, row in (("设计", review), ("frontend-code-review", design)):
+            failed = self.delivery(evidence=requirements + row)
+            self.assertNotEqual(failed.returncode, 0, failed.stdout)
+            self.assertIn(f"缺少当前候选的 {missing}", failed.stdout)
+        self.assert_success(self.delivery(evidence=requirements + review + design))
+
+    def test_explicit_frontend_hook_cannot_be_excluded(self):
+        hook = self.business / "src/hooks/useBoundary.ts"
+        hook.parent.mkdir()
+        hook.write_text("export const radius = 100\n", encoding="utf-8")
+        path = hook.relative_to(self.business).as_posix()
+        subprocess.run(["git", "add", path], cwd=self.business, env=self.env, check=True)
+        result = self.cli(self.business, "--candidate", "--non-frontend-path", path)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("明确的前端改动仍需审查", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
