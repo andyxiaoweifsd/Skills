@@ -40,12 +40,12 @@ FIELDS = {
 PLAN_WIDTHS = {"验收条件": 3, "子任务": 5, "阻塞问题": 3}
 PROTECTION_WIDTHS = {"恢复点": 2, "安全审查": 4, "安全检查要求": 3, "安全检查": 5}
 DELIVERY_WIDTHS = {
-    "评审要求": 2,
+    "任务分级": 2, "评审要求": 2,
     "交付测试要求": 2, "交付审查": 4, "交付测试": 5, "交付缺陷": 3, "交付复验": 5, **PROTECTION_WIDTHS,
 }
 VERSIONED_ROWS = {"交付审查", "交付测试", "交付复验", "安全审查", "安全检查要求", "安全检查"}
-SINGLE_ROWS = {"评审要求", "交付测试要求", "恢复点", "安全审查", "安全检查要求"}
-REVIEW_DIRECTIONS = {"设计", "业务逻辑"}
+SINGLE_ROWS = {"任务分级", "评审要求", "交付测试要求", "恢复点", "安全审查", "安全检查要求"}
+REVIEW_DIRECTIONS = ("设计", "业务逻辑", "接口契约", "数据一致性", "架构")
 PLACEHOLDERS = {
     "", "-", "无", "暂无", "待补充", "待确认", "待验证", "尚未验证",
     "未验证", "未执行", "未通过", "失败", "不适用", "待测试", "未测试",
@@ -453,7 +453,9 @@ def delivery_rows(record, candidate, report):
                 continue
         else:
             key, *evidence = parts
-        if name in {"评审要求", "交付测试要求"} and is_placeholder(evidence[0]):
+        if name == "任务分级" and key not in {"L1", "L2", "L3", "L4"}:
+            report(record, "工程交付的任务分级应为 L1 至 L4", line)
+        if name in {"任务分级", "评审要求", "交付测试要求"} and is_placeholder(evidence[0]):
             report(record, f"{name}缺少具体依据", line)
         if name in {"交付审查", "交付测试", "交付复验"} and is_placeholder(evidence[-1]):
             report(record, f"{name} {key} 缺少实际验证证据", line)
@@ -468,8 +470,9 @@ def delivery_rows(record, candidate, report):
 
 
 def check_protection(record, candidate, rows, report, required):
+    high_risk = "L4" in rows["任务分级"]
     points = rows["恢复点"]
-    if required or points:
+    if required or high_risk or points:
         if record.record_id not in points:
             report(record, "缺少与当前任务记录同 ID 的恢复点引用")
         else:
@@ -487,11 +490,13 @@ def check_protection(record, candidate, rows, report, required):
     checks = rows["安全检查"]
     requirements = rows["安全检查要求"]
     has_security_defects = any(origin == "安全审查" for _, (origin, _) in rows["交付缺陷"].values())
-    if not any((required, reviews, checks, requirements, has_security_defects)):
+    if not any((required, high_risk, reviews, checks, requirements, has_security_defects)):
         return
     if not reviews:
         report(record, "缺少当前候选的安全审查适用依据和结论")
-    for applicability, (line, (state, _)) in reviews.items():
+    for applicability, (line, (state, reason)) in reviews.items():
+        if high_risk and (applicability != "必审" or is_placeholder(reason)):
+            report(record, "L4 安全审查必须提供必审结论与具体依据", line)
         if applicability == "必审":
             if state != "通过":
                 report(record, f"安全审查未通过（{state}）", line)
@@ -500,12 +505,16 @@ def check_protection(record, candidate, rows, report, required):
         elif not (applicability == "不适用" and state == "不适用" and not has_security_defects):
             report(record, "安全审查适用状态无效，或存在安全缺陷却标记为不适用", line)
 
-    for check_id, (line, (state, exit_code, _)) in checks.items():
+    for check_id, (line, (state, exit_code, detail)) in checks.items():
+        if high_risk and is_placeholder(detail):
+            report(record, f"L4 安全检查 {check_id} 缺少实际检查结论", line)
         if state not in {"完成", "执行失败", "待验证"}:
             report(record, f"安全检查 {check_id} 的执行状态无效：{state}", line)
         elif state == "完成" and not re.fullmatch(r"\d+", exit_code):
             report(record, f"安全检查 {check_id} 缺少实际退出码", line)
-    for check_ids, (line, _) in requirements.items():
+    for check_ids, (line, (reason,)) in requirements.items():
+        if high_risk and is_placeholder(reason):
+            report(record, "L4 安全检查要求缺少选用依据", line)
         if check_ids == "无":
             continue
         ids = re.split(r"\s*[,，]\s*", check_ids)
@@ -520,17 +529,18 @@ def check_protection(record, candidate, rows, report, required):
 def check_reviews(record, candidate, rows, report):
     reviews = rows["交付审查"]
     required = {FRONTEND_SKILL} if candidate.requires_frontend else set()
+    choices = "、".join(REVIEW_DIRECTIONS) + "或单独的无"
     if not rows["评审要求"]:
-        report(record, "缺少评审要求，请按任务范围列出设计、业务逻辑或无及依据")
+        report(record, f"缺少评审要求，请列出{choices}及依据")
     for scope, (line, _) in rows["评审要求"].items():
         if scope == "无":
-            if REVIEW_DIRECTIONS.intersection(reviews):
+            if any(direction in reviews for direction in REVIEW_DIRECTIONS):
                 report(record, "评审要求为无，与已登记的评审方向冲突", line)
             continue
         directions = re.split(r"\s*[,，]\s*", scope)
         unique = set(directions)
         if not unique.issubset(REVIEW_DIRECTIONS) or len(unique) != len(directions):
-            report(record, "评审要求方向无效或重复，应为设计、业务逻辑或单独的无", line)
+            report(record, f"评审要求方向无效或重复，应为{choices}", line)
             continue
         required.update(unique)
     for reviewer in sorted(required - reviews.keys()):
@@ -553,6 +563,8 @@ def check_delivery(root, record, candidate, report, require_protection=False):
     if is_placeholder(summary):
         report(record, "缺少实际验证结论，待验证不能交付")
     rows = delivery_rows(record, candidate, report)
+    if not rows["任务分级"]:
+        report(record, "缺少任务分级，请按实际影响填写 L1 至 L4 和依据")
     check_reviews(record, candidate, rows, report)
 
     tests = rows["交付测试"]
@@ -566,6 +578,8 @@ def check_delivery(root, record, candidate, report, require_protection=False):
         report(record, "缺少交付测试要求，请记录必测项或不适用依据")
     for test_ids, (line, _) in required.items():
         if test_ids == "无":
+            if "L4" in rows["任务分级"]:
+                report(record, "L4 必须列出必测项并提供当前候选的通过结果", line)
             continue
         ids = re.split(r"\s*[,，]\s*", test_ids)
         if any(not re.fullmatch(r"[\w.-]+", test_id) or test_id == "无" for test_id in ids) or len(set(ids)) != len(ids):

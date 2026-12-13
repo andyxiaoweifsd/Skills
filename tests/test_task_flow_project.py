@@ -22,6 +22,7 @@ def write_archive(root, status, version=None):
     common = f"- 标题：项目记录\n- 工作日期：2030-01-07\n- 当前状态：{status}\n- 产出摘要：校验范围\n"
     record = f"## {RECORD}\n{common}- 记录类型：新需求\n- 版本号：1.0\n- 验证：已执行验收\n"
     if version:
+        record += "  - 任务分级：L1 | 局部说明文案\n"
         record += "  - 评审要求：无 | 仅修改说明文本，未影响界面或业务规则\n"
         record += "  - 交付测试要求：T1 | 核对项目内容\n"
         record += f"  - 交付测试：{version} | T1 | 通过 | 0 | 临时项目验收通过\n"
@@ -142,7 +143,7 @@ class TaskFlowProjectTests(unittest.TestCase):
         return self.cli(self.business, "--delivery", "--record", RECORD)
 
     def test_delivery_readiness_is_stricter_than_record_inspection(self):
-        evidence = "  - 评审要求：无 | 仅说明文本\n  - 交付测试要求：无 | 仅人工核对文案\n"
+        evidence = "  - 任务分级：L1 | 文案\n  - 评审要求：无 | 仅说明文本\n  - 交付测试要求：无 | 仅人工核对文案\n"
         for state in ("未开始", "已阻塞", "进行中"):
             with self.subTest(state=state):
                 failed = self.delivery(status=state, evidence=evidence)
@@ -157,7 +158,7 @@ class TaskFlowProjectTests(unittest.TestCase):
         self.assert_success(self.delivery(status="已闭环", evidence=evidence))
 
     def test_repeated_fields_cannot_erase_blockers_or_required_tests(self):
-        evidence = "  - 评审要求：无 | 仅说明文本\n  - 交付测试要求：无 | 仅核对文案\n"
+        evidence = "  - 任务分级：L1 | 文案\n  - 评审要求：无 | 仅说明文本\n  - 交付测试要求：无 | 仅核对文案\n"
         for prior in ("  - 阻塞问题：B1 | 未决 | 用户待确认", "  - 交付测试要求：T1 | 回归"):
             with self.subTest(prior=prior):
                 failed = self.delivery(evidence=prior + "\n- 验证：已处理\n" + evidence)
@@ -173,7 +174,7 @@ class TaskFlowProjectTests(unittest.TestCase):
 
     def test_delivery_requires_declared_reviews_on_same_candidate(self):
         version = self.candidate(self.business)
-        scope = "  - 评审要求：设计，业务逻辑 | 原型与半径限制\n"
+        scope = "  - 任务分级：L2 | 单页功能\n  - 评审要求：设计，业务逻辑 | 原型与半径限制\n"
         tests = "  - 交付测试要求：T1 | 边界\n" + f"  - 交付测试：{version} | T1 | 通过 | 0 | 边界回归\n"
         design = f"  - 交付审查：{version} | 设计 | 通过 | 核对原型控件\n"
         logic = f"  - 交付审查：{version} | 业务逻辑 | 通过 | 半径上下限\n"
@@ -196,6 +197,65 @@ class TaskFlowProjectTests(unittest.TestCase):
                 self.assertNotEqual(failed.returncode, 0, failed.stdout)
                 self.assertIn(missing, failed.stdout)
 
+    def test_cross_module_reviews_are_independent_and_candidate_bound(self):
+        version = self.candidate(self.business)
+        directions = ("架构", "接口契约", "数据一致性", "业务逻辑")
+        scope = "  - 任务分级：L3 | App 与服务协作\n  - 评审要求：" + ",".join(directions) + " | 同步重试\n"
+        tests = "  - 交付测试要求：T1 | 双端回归\n" + f"  - 交付测试：{version} | T1 | 通过 | 0 | 重试回归\n"
+        reviews = [f"  - 交付审查：{version} | {name} | 通过 | 核对双端重试与状态\n" for name in directions]
+        evidence = scope + tests + "".join(reviews)
+        self.assert_success(self.delivery(evidence=evidence))
+        for name, row in zip(directions, reviews):
+            with self.subTest(direction=name):
+                missing = self.delivery(evidence=evidence.replace(row, ""))
+                self.assertNotEqual(missing.returncode, 0, missing.stdout)
+                self.assertIn(f"缺少当前候选的 {name}", missing.stdout)
+                stale = self.delivery(evidence=evidence.replace(row, row.replace(version, "old")))
+                self.assertNotEqual(stale.returncode, 0, stale.stdout)
+                self.assertIn("过期", stale.stdout)
+
+    def test_delivery_grade_cannot_be_duplicated_or_misplaced(self):
+        base = "  - 评审要求：无 | 仅改错字\n  - 交付测试要求：无 | 已人工核对文本\n"
+        self.assert_success(self.delivery(evidence=base + "  - 任务分级：L1 | 修正文案\n"))
+        for grade in ("", "  - 任务分级：L0 | 只读\n", "  - 任务分级：L2 | 待确认\n",
+                      "  - 任务分级：L1 | 文案\n  - 任务分级：L4 | 资金\n", "- 任务分级：L4 | 权限\n"):
+            with self.subTest(grade=grade):
+                result = self.delivery(evidence=base + grade)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("任务分级", result.stdout)
+
+    def test_high_risk_requires_recovery_security_and_actual_tests(self):
+        path = self.business / "scope.txt"
+        restore = [sys.executable, "-B", str(CHECKER.with_name("task_restore_point.py")),
+                   "--repo", str(self.business), "--record", RECORD]
+        for action in ("create", "verify", "record-write"):
+            if action == "record-write":
+                path.write_text("authorization change\n", encoding="utf-8")
+            subprocess.run([*restore, action, "--", "scope.txt"], env=self.env, check=True, capture_output=True)
+        subprocess.run(["git", "add", "--", "scope.txt"], cwd=self.business, env=self.env, check=True)
+        version = self.candidate(self.business)
+        scope = ("  - 任务分级：L4 | 权限边界变化\n  - 评审要求：业务逻辑 | 授权规则\n"
+                 f"  - 交付审查：{version} | 业务逻辑 | 通过 | 核对授权范围\n")
+        point = f"  - 恢复点：{RECORD} | 已核对文件\n"
+        tests = f"  - 交付测试要求：T1 | 权限回归\n  - 交付测试：{version} | T1 | 通过 | 0 | 越权拒绝\n"
+        security = (f"  - 安全审查：{version} | 必审 | 通过 | 复核权限校验\n"
+                    f"  - 安全检查要求：{version} | SEC1 | 权限检查\n"
+                    f"  - 安全检查：{version} | SEC1 | 完成 | 0 | 通过访问控制检查\n")
+        evidence = scope + point + tests + security
+        self.assert_success(self.delivery(evidence=evidence))
+        for original, replacement, reason in (
+            (point, "", "恢复点"), (security, "", "安全审查"),
+            (security, f"  - 安全审查：{version} | 不适用 | 不适用 | 无影响\n", "安全审查"),
+            ("通过 | 复核权限校验", "通过 | 待确认", "安全审查"),
+            ("SEC1 | 权限检查", "无 | 待确认", "安全检查要求"),
+            ("完成 | 0 | 通过访问控制检查", "完成 | 0 | 待验证", "安全检查"),
+            (tests, "  - 交付测试要求：无 | 只改一行\n", "必测项"),
+        ):
+            with self.subTest(reason=reason):
+                failed = self.delivery(evidence=evidence.replace(original, replacement))
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn(reason, failed.stdout)
+
     def test_frontend_review_cannot_substitute_for_a_required_direction(self):
         path = self.business / "src/Screen.tsx"
         path.write_text("export const title = 'Radius'\n", encoding="utf-8")
@@ -204,7 +264,8 @@ class TaskFlowProjectTests(unittest.TestCase):
         self.assert_success(result)
         self.assertIn("前端审查：必过", result.stdout)
         version = re.search(r"sha256:[0-9a-f]{64}", result.stdout)[0]
-        requirements = "  - 评审要求：设计 | 半径标签\n  - 交付测试要求：无 | 仅文案，已人工比对\n"
+        requirements = ("  - 任务分级：L1 | 仅文案\n  - 评审要求：设计 | 半径标签\n"
+                        "  - 交付测试要求：无 | 仅文案，已人工比对\n")
         review = f"  - 交付审查：{version} | frontend-code-review | 通过 | 核对差异\n"
         design = f"  - 交付审查：{version} | 设计 | 通过 | 核对实际标签\n"
         for missing, row in (("设计", review), ("frontend-code-review", design)):
