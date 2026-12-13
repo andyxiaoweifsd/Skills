@@ -33,32 +33,29 @@ def write_archive(root, status, version=None):
     )
 
 
-class TaskFlowProjectTests(unittest.TestCase):
+class ProjectFixture(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
         self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
         self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-        self.business = self.create_project("business")
-        self.other = self.create_project("other")
-        write_archive(self.business, "已完成")
-        write_archive(self.other, INVALID_STATUS)
 
-    def create_project(self, name):
+    def git(self, project, *args):
+        return subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
+            cwd=project, env=self.env, check=True, capture_output=True,
+        ).stdout
+
+    def create_project(self, name, *, stage_scope=True):
         project = self.root / name
         (project / "src").mkdir(parents=True)
 
-        def git(*args):
-            subprocess.run(
-                ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", *args],
-                cwd=project, env=self.env, check=True, capture_output=True,
-            )
-
-        git("init", "--template=")
-        git("commit", "--allow-empty", "-m", "initial")
-        (project / "scope.txt").write_text(name + "\n", encoding="utf-8")
-        git("add", "--", "scope.txt")
+        self.git(project, "init", "--template=")
+        self.git(project, "commit", "--allow-empty", "-m", "initial")
+        if stage_scope:
+            (project / "scope.txt").write_text(name + "\n", encoding="utf-8")
+            self.git(project, "add", "--", "scope.txt")
         return project
 
     def files_to_protect(self):
@@ -76,6 +73,15 @@ class TaskFlowProjectTests(unittest.TestCase):
 
     def assert_success(self, result):
         self.assertEqual(result.returncode, 0, result.stdout)
+
+
+class TaskFlowProjectTests(ProjectFixture):
+    def setUp(self):
+        super().setUp()
+        self.business = self.create_project("business")
+        self.other = self.create_project("other")
+        write_archive(self.business, "已完成")
+        write_archive(self.other, INVALID_STATUS)
 
     def candidate(self, cwd, *args):
         result = self.cli(cwd, "--candidate", *args)
@@ -273,6 +279,75 @@ class TaskFlowProjectTests(unittest.TestCase):
             self.assertNotEqual(failed.returncode, 0, failed.stdout)
             self.assertIn(f"缺少当前候选的 {missing}", failed.stdout)
         self.assert_success(self.delivery(evidence=requirements + review + design))
+
+    def passing_test(self):
+        version = self.candidate(self.business)
+        evidence = ("  - 任务分级：L2 | 单模块回归\n  - 评审要求：无 | 仅调整校验脚本输出\n"
+                    "  - 交付测试要求：T1 | 比对输出\n"
+                    f"  - 交付测试：{version} | T1 | 通过 | 0 | 输出符合预期\n")
+        return version, evidence
+
+    def test_incomplete_failed_and_nonzero_tests_block_delivery(self):
+        _, evidence = self.passing_test()
+        self.assert_success(self.delivery(evidence=evidence))
+        for state in ("失败 | 1", "待验证 | 0", "不适用 | 0", "通过 | 2"):
+            with self.subTest(state=state):
+                failed = self.delivery(evidence=evidence.replace("通过 | 0", state))
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn("T1", failed.stdout)
+        failed = self.delivery(evidence=evidence.partition("  - 交付测试：")[0])
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("必测项 T1", failed.stdout)
+
+    def test_open_blocker_overrides_passing_results(self):
+        _, evidence = self.passing_test()
+        blocker = "  - 阻塞问题：B1 | 未决 | 需求版本未确认\n"
+        failed = self.delivery(evidence=evidence + blocker)
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("未决阻塞：B1", failed.stdout)
+        resolved = "  - 阻塞问题：B1 | 已确认 | 已核对最新确认版\n"
+        self.assert_success(self.delivery(evidence=evidence + resolved))
+
+    def test_empty_candidate_blocks_inspection_and_delivery(self):
+        empty = self.create_project("empty", stage_scope=False)
+        write_archive(empty, "已完成")
+        for args in (("--candidate",), ("--delivery", "--record", RECORD)):
+            with self.subTest(args=args):
+                result = self.cli(empty, *args)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("暂存区没有待交付改动", result.stdout)
+
+    def test_candidate_change_requires_fresh_results(self):
+        old, evidence = self.passing_test()
+        self.assert_success(self.delivery(evidence=evidence))
+        (self.business / "scope.txt").write_text("修正后\n", encoding="utf-8")
+        mixed = self.cli(self.business, "--candidate")
+        self.assertNotEqual(mixed.returncode, 0, mixed.stdout)
+        self.assertIn("未暂存改动", mixed.stdout)
+        self.git(self.business, "add", "--", "scope.txt")
+        new = self.candidate(self.business)
+        self.assertNotEqual(old, new)
+        failed = self.delivery(evidence=evidence)
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("过期", failed.stdout)
+        self.assert_success(self.delivery(evidence=evidence.replace(old, new)))
+
+    def test_defects_need_same_candidate_and_original_recheck(self):
+        version, evidence = self.passing_test()
+        defect = "  - 交付缺陷：D1 | 测试 | 输出顺序错误\n"
+        proof = f"  - 交付复验：{version} | D1 | 测试 | 通过 | 已核对顺序\n"
+        self.assert_success(self.delivery(evidence=evidence + defect + proof))
+        for change, error in (
+            (defect, "缺少当前候选上的复验"),
+            (proof, "未登记"),
+            (defect + proof.replace("测试", "审查"), "原发现环节"),
+            (defect + proof.replace("通过", "失败"), "原发现环节"),
+            (defect + proof.replace(version, "old"), "过期"),
+        ):
+            with self.subTest(change=change):
+                failed = self.delivery(evidence=evidence + change)
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn(error, failed.stdout)
 
     def test_explicit_frontend_hook_cannot_be_excluded(self):
         hook = self.business / "src/hooks/useBoundary.ts"

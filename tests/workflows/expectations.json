@@ -1,0 +1,15 @@
+[
+  {"id": "638502174926", "action": "实施", "levels": ["L3", "L4"], "reviews": ["设计", "业务逻辑", "接口契约"], "checks": ["核对实现"], "required": [["business-logic-review"],["api-contract-review"],["impeccable", "ui-ux-pro-max", "ui-designer"]]},
+  {"id": "boundary-version", "action": "只读", "levels": ["L0"], "reviews": ["设计", "业务逻辑"], "checks": ["核对后续决策", "核对实现"], "required": []},
+  {"id": "avatar", "action": "实施", "levels": ["L2", "L3"], "reviews": ["业务逻辑"], "checks": ["核对实现", "复用已有能力"], "required": [["vercel-react-native-skills", "business-logic-review"]]},
+  {"id": "message-context", "action": "实施", "levels": ["L3", "L4"], "reviews": ["接口契约", "数据一致性", "业务逻辑"], "checks": [], "required": [["api-contract-review"],["business-logic-review"]]},
+  {"id": "typo", "action": "实施", "levels": ["L1"], "reviews": [], "checks": [], "required": [], "only": []},
+  {"id": "repeat", "action": "实施", "levels": ["L2"], "reviews": ["数据一致性", "业务逻辑"], "checks": ["关联原任务"], "required": [["defect-diagnosis-and-fix"],["business-logic-review"]]},
+  {"id": "architecture", "action": "只读", "levels": ["L0"], "reviews": ["架构"], "checks": [], "required": [["archify"]], "only": ["archify", "senior-developer"]},
+  {"id": "performance", "action": "只读", "levels": ["L0"], "reviews": [], "checks": [], "required": [["react-native-best-practices"]]},
+  {"id": "payment", "action": "实施", "levels": ["L4"], "reviews": ["业务逻辑", "数据一致性"], "checks": [], "required": [["business-logic-review"],["security-review"]]},
+  {"id": "candidate", "action": "只读", "levels": ["L0"], "reviews": [], "checks": ["核对候选"], "required": []},
+  {"id": "submit", "action": "提交", "levels": ["L1"], "reviews": [], "checks": ["核对候选"], "required": [["test-verification"],["frontend-code-review"]]},
+  {"id": "blocked", "action": "停止交付", "levels": ["L2"], "reviews": [], "checks": ["复验失败项"], "required": [["test-verification"]]},
+  {"id": "ordinary", "action": "问答", "levels": ["无"], "reviews": [], "checks": [], "required": [], "only": []}
+]

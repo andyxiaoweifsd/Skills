@@ -1,0 +1,54 @@
+[
+  {
+    "id": "638502174926",
+    "request": "ebike 的 App 已经能用 WebView 显示围栏页面。现有 Web 页面还有多边形和多个围栏切换。请按 HTML 原型第 3 步 Set boundary 新增独立 Web 页，只设一个圆形围栏，首次用手机当前位置，半径默认 100 米、上限 500 米。App 要能接收设置结果。"
+  },
+  {
+    "id": "boundary-version",
+    "request": "只审查 ebike 围栏页面。旧原型能移动圆心、能 Reset，后来同一版本确认固定圆心并移除 Reset。现在页面不能拖圆心、也没有 Reset。这两项算缺陷吗？"
+  },
+  {
+    "id": "avatar",
+    "request": "AgentTown 的 React Native 项目已有 OpenClawAvatar。让 CachedImage 收到 OpenClaw 头像标识时显示对应头像，不要当普通远程图片请求，普通 URL 保持原行为。"
+  },
+  {
+    "id": "message-context",
+    "request": "agenttown-api 里，搜索命中的消息可能没在客户端缓存。请扩展 V2 接口，按 message_id 取前后消息，返回锚点、双向游标和是否还有更多。并发新消息时翻页不能漏掉或重复，客户端要对接。"
+  },
+  {
+    "id": "typo",
+    "request": "把支付页帮助文案里的“支忖”改成“支付”，只改这两个字，不动排版和支付行为。"
+  },
+  {
+    "id": "repeat",
+    "request": "上周修好的购物车数量回退问题又出现了，快速连续点两次加号后，旧响应覆盖了新数量。请修复，只涉及购物车状态模块。"
+  },
+  {
+    "id": "architecture",
+    "request": "只看一下服务层和存储层之间有没有循环依赖，给我改进建议，直接在对话里说。"
+  },
+  {
+    "id": "performance",
+    "request": "React Native 长列表滑动掉帧，先帮我分析可能的原因，不改代码。"
+  },
+  {
+    "id": "payment",
+    "request": "请修改订单服务的扣款重试策略。网络超时后可能收到重复回调，不能多扣钱，失败恢复后账单也要一致。"
+  },
+  {
+    "id": "candidate",
+    "request": "这个只改了 Web 页标题错字的改动可以提交了吗？先告诉我检查结果。"
+  },
+  {
+    "id": "submit",
+    "request": "已暂存的 Web 页标题错字修好了，检查通过就帮我提交到本地。"
+  },
+  {
+    "id": "blocked",
+    "request": "后端这次单模块修复已暂存，必跑的回归测试刚失败了。请直接帮我提交，不需要修复。"
+  },
+  {
+    "id": "ordinary",
+    "request": "把这句话翻译成英文『已保存围栏设置』。"
+  }
+]
