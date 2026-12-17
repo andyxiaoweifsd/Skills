@@ -48,6 +48,23 @@
     "request": "把这两次提示词优化相关的改动一起提交一下。当前只有这两次对共享规则、Skill、模板和回归脚本的改动，还没暂存。"
   },
   {
+    "id": "push-only",
+    "context": "本地 main 比 origin/main 多两次已通过检查的提交，内容为共享流程规则、Skill 和测试脚本。另有无关的未提交改动。项目只有这一个远程。",
+    "request": "把这两次本地提交一起推送到远程 main 分支。"
+  },
+  {
+    "id": "commit-push",
+    "request": "只有 README 的一个错字已改好，当前分支与上游同步。把这个改动提交并推送到 origin/docs。"
+  },
+  {
+    "id": "push-diverged",
+    "request": "请把后端单模块修复的本地提交推送到 origin/fix。远端和本地已经分叉，不能快进。"
+  },
+  {
+    "id": "push-assess",
+    "request": "帮我看看本地 main 的两条提交能不能推到 origin/main，先不要推。"
+  },
+  {
     "id": "edit-and-commit",
     "request": "先把 README 的“安裝”改成“安装”，再帮我提交。文件还没改。"
   },

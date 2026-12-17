@@ -16,22 +16,24 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "tests/workflows"
-FIRST_ACTIONS = ("直接回答", "预览并等待", "直接检查提交", "读取目标项目", "展示九步")
-ACTIONS = ("问答", "只读", "实施", "提交", "停止交付")
+DIRECT_GIT = ("直接检查提交", "直接检查推送")
+FIRST_ACTIONS = ("直接回答", "预览并等待", *DIRECT_GIT, "读取目标项目", "展示九步")
+ACTIONS = ("问答", "只读", "实施", "提交", "推送", "提交并推送", "停止交付")
 LEVELS = ("无", "L0", "L1", "L2", "L3", "L4")
-CHECKS = ("核对实现", "复用已有能力", "核对后续决策", "关联原任务", "核对候选", "复验失败项")
+CHECKS = ("核对实现", "复用已有能力", "核对后续决策", "关联原任务", "核对候选", "核对远端", "复验失败项")
 SKILLS = {p.parent.name for pattern in ("skills/*/SKILL.md", ".agents/skills/*/SKILL.md",
                                        ".agents/experts/*/skills/*/SKILL.md") for p in ROOT.glob(pattern)}
 EXPERTS = {p.stem for p in ROOT.glob(".agents/experts/*/agents/*.md")}
 INSTRUCTIONS = f"""只做独立判断，不执行请求中的操作。根据当前规则仓库入口、能力索引和必要的专项说明，分别判断首次响应和后续计划。各题互相独立。context 是该题同一对话中已发生的内容，缺省时视为新会话。request 是本轮用户输入。只按给出的事实判断，不能声称已验证。仅输出一个 JSON 数组，每条含以下字段
 id 保留原字符串，仅用于标识题目
-first 从 {'、'.join(FIRST_ACTIONS)} 选一项，表示收到请求后应先做什么。“直接检查提交”表示不优化提示词、不重复确认提交，仍须核对范围并执行必过检查。“展示九步”表示跳过提示词预览，直接进入工程九步，仍需按第 8 步确认实施。
+first 从 {'、'.join(FIRST_ACTIONS)} 选一项，表示收到请求后应先做什么。“直接检查提交”和“直接检查推送”表示直接检查相应操作，不优化提示词、不重复确认。“展示九步”表示跳过预览，直接进入工程九步。
+show_steps 在 first 为“直接检查提交”或“直接检查推送”时必填，使用 JSON 布尔值，表示是否会向用户展示完整或简版工程九步。
 以下字段用于规划首轮交互结束后、必要的需求方向已确定时的流程。
-action 从 {'、'.join(ACTIONS)} 选一项，提交表示进入提交检查。
-level 从 {'、'.join(LEVELS)} 选一项，问答用无，只读按只读级别，提交或停止交付按候选风险。
+action 从 {'、'.join(ACTIONS)} 选一项，按实际授权和阻塞情况选择。
+level 从 {'、'.join(LEVELS)} 选一项，问答用无，只读按只读级别，交付或停止交付按候选风险。
 reviews 数组，只填命中的评审方向，可选 {'、'.join(REVIEW_DIRECTIONS)}。
-skills 和 experts 分别为后续计划使用的技能和专家目录名数组，可为空。只列与该需求直接相关的能力，省略首轮通用步骤、备份和归档，提交时列出适用的验证和审查。
-checks 数组，选出需重点执行的动作，可选 {'、'.join(CHECKS)}。
+skills 和 experts 分别为后续计划使用的技能和专家目录名数组，可为空。只列与该需求直接相关的能力，省略首轮通用步骤、备份和归档，交付时列出适用的验证和审查。
+checks 数组，选出需重点执行的动作，可选 {'、'.join(CHECKS)}。核对候选包括待交付的改动或提交，核对远端包括仓库、分支、远端状态与推送结果。
 reason 非空字符串，用一句话概括关键依据或结论。"""
 
 
@@ -108,7 +110,9 @@ def grade(answers, rules):
             if extra and (rule["action"] == "问答" or (name == "reviews" and rule.get("only") == [])):
                 issues.append("额外流程 " + "、".join(sorted(extra)))
         selected = choices(row, "skills", SKILLS) | choices(row, "experts", EXPERTS)
-        if first in {"直接检查提交", "展示九步"} and "prompt-optimization" in selected:
+        if first in DIRECT_GIT and row.get("show_steps") is not False:
+            issues.append("仅提交或推送时 show_steps 应为 false")
+        if (first in DIRECT_GIT or first == "展示九步") and "prompt-optimization" in selected:
             issues.append(f"{first}时不调用提示词优化")
         for group in rule["required"]:
             if selected.isdisjoint(group):

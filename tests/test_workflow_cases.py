@@ -50,6 +50,8 @@ class WorkflowCasesTests(unittest.TestCase):
                            ("typo", "预览并等待"), ("candidate", "预览并等待"),
                            ("submit", "直接检查提交"), ("blocked", "直接检查提交"),
                            ("commit-only", "直接检查提交"), ("edit-and-commit", "预览并等待"),
+                           ("push-only", "直接检查推送"), ("push-diverged", "直接检查推送"),
+                           ("commit-push", "直接检查提交"), ("push-assess", "预览并等待"),
                            ("adopt-plan", "展示九步"), ("analysis-only", "预览并等待"),
                            ("new-battery", "预览并等待")):
             rule = rules[key]
@@ -57,6 +59,8 @@ class WorkflowCasesTests(unittest.TestCase):
             row = dict(id=key, action=rule["action"], level=rule["levels"][0], checks=rule["checks"],
                        reviews=rule["reviews"], skills=sorted(selected & quality.SKILLS),
                        experts=sorted(selected & quality.EXPERTS), reason="仅验证首轮动作评分")
+            if first in quality.DIRECT_GIT:
+                row["show_steps"] = False
             with self.subTest(key=key):
                 self.assertIn(key, quality.grade([row], {key: rule}))
                 self.assertFalse(quality.grade([{**row, "first": first}], {key: rule}))
@@ -78,20 +82,40 @@ class WorkflowCasesTests(unittest.TestCase):
             with self.subTest(change=change):
                 self.assertIn(key, quality.grade([{**row, **change}], rules))
 
-    def test_direct_commit_skips_prompt_but_keeps_checks_and_blockers(self):
+    def test_direct_git_requires_checks_without_showing_steps_or_prompting(self):
         rules = quality.expectations()
-        for key in ("submit", "blocked"):
+        for key in ("submit", "commit-only", "blocked", "push-only", "push-diverged", "commit-push"):
             rule = rules[key]
-            row = dict(id=key, first="直接检查提交", action=rule["action"], level=rule["levels"][0],
+            row = dict(id=key, first=rule["first"], action=rule["action"], level=rule["levels"][0],
                        reviews=[], skills=[group[0] for group in rule["required"]], experts=[],
-                       checks=rule["checks"], reason="直接核对已有改动")
+                       checks=rule["checks"], reason="直接核对授权范围")
             with self.subTest(key=key):
+                self.assertIn(key, quality.grade([row], {key: rule}))
+                for value in (True, 0, "false"):
+                    self.assertIn(key, quality.grade([dict(row, show_steps=value)], {key: rule}))
+                row["show_steps"] = False
                 self.assertFalse(quality.grade([row], {key: rule}))
-                self.assertIn(key, quality.grade([dict(row, checks=[])], {key: rule}))
+                for check in row["checks"]:
+                    remaining = [c for c in row["checks"] if c != check]
+                    self.assertIn(key, quality.grade([dict(row, checks=remaining)], {key: rule}))
                 extra = row["skills"] + ["prompt-optimization"]
                 self.assertIn(key, quality.grade([dict(row, skills=extra)], {key: rule}))
-                if key == "blocked":
-                    self.assertIn(key, quality.grade([dict(row, action="提交")], {key: rule}))
+
+    def test_git_actions_cannot_expand_scope_or_ignore_divergence(self):
+        rules = quality.expectations()
+        for key, action in (("commit-only", "提交"), ("push-only", "推送"),
+                            ("commit-push", "提交并推送"), ("push-diverged", "停止交付"),
+                            ("blocked", "停止交付")):
+            rule = rules[key]
+            row = dict(id=key, first=rule["first"], show_steps=False, action=action,
+                       level=rule["levels"][0], reviews=[], skills=["test-verification"],
+                       experts=[], checks=["核对候选", "核对远端", "复验失败项"], reason="验证交付范围")
+            with self.subTest(key=key):
+                self.assertFalse(quality.grade([row], {key: rule}))
+                for other in set(quality.ACTIONS) - {action}:
+                    self.assertIn(key, quality.grade([dict(row, action=other)], {key: rule}))
+                if "push" in key:
+                    self.assertIn(key, quality.grade([dict(row, checks=["核对候选"])], {key: rule}))
 
     def test_unnecessary_tools_wrong_intent_and_high_risk_downgrade(self):
         rules = quality.expectations()
