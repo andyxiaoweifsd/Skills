@@ -8,16 +8,18 @@ import { fileURLToPath } from 'node:url'
 const baseline = 'b0bdcb2a109ae15a811246b0e08157c606d8cdcf'
 const cwd = fileURLToPath(new URL('../../', import.meta.url))
 const args = process.argv.slice(2)
+const countOnly = args.at(-1) === '--count'
+if (countOnly) args.pop()
 const p2 = args.at(-1) === '--p2'
 const p1 = p2 || args.at(-1) === '--p1'
 if (p1) args.pop()
 const [vocabulary, log] = args
-if (!vocabulary || args.length > 2) {
-  throw new Error('Usage: node compare_rule_tokens.mjs VOCAB.tiktoken [SUCCESS_LOG] [--p1|--p2]')
+if (!vocabulary || args.length > 2 || (countOnly && (log || p1))) {
+  throw new Error('Usage: node compare_rule_tokens.mjs VOCAB.tiktoken [[SUCCESS_LOG] [--p1|--p2] | --count]')
 }
 const raw = readFileSync(vocabulary)
 const digest = createHash('sha256').update(raw).digest('hex')
-console.log('baseline', baseline, 'vocabulary SHA256', digest)
+if (!countOnly) console.log('baseline', baseline, 'vocabulary SHA256', digest)
 const ranks = new Map()
 for (const line of raw.toString('utf8').trim().split(/\r?\n/)) {
   const [piece, rank] = line.split(' ')
@@ -62,6 +64,16 @@ function count(...sections) {
     for (const piece of pieces) total += countPiece(piece)
   }
   return total
+}
+
+// Reuse the exact same BPE counter on frozen evaluation inputs and responses.
+if (countOnly) {
+  const texts = JSON.parse(readFileSync(0, 'utf8'))
+  if (!Array.isArray(texts) || !texts.every(x => typeof x === 'string')) {
+    throw new Error('Expected a JSON array of texts on stdin')
+  }
+  console.log(JSON.stringify({ digest, tokens: texts.map(x => count(x)) }))
+  process.exit(0)
 }
 
 function run(command, ...args) {

@@ -552,6 +552,8 @@ def check_protection(record, candidate, rows, report, required):
         for check_id in ids:
             if check_id not in checks or checks[check_id][1][0] != "完成":
                 report(record, f"必跑安全检查 {check_id} 在当前候选缺证或执行失败", line)
+            elif high_risk and checks[check_id][1][1] != "0":
+                report(record, f"L4 必跑安全检查 {check_id} 未成功退出，须复核原始结果", line)
 
 
 def check_reviews(record, candidate, rows, report):
@@ -652,6 +654,8 @@ def evidence_inputs(files):
 
 def evidence_reference(root, candidate, record, rows, context, inputs, protection, seen=None):
     """Summarize already checked evidence. Never supplies or upgrades a result."""
+    if "L4" in rows["任务分级"] and seen is not None:
+        raise ValueError("L4 禁止通过 --seen 复用结论，须核对本次原始证据")
     if not context.strip() or is_placeholder(context.strip()):
         raise ValueError("缺少已核对的范围与环境信息")
     refs = []
@@ -668,6 +672,8 @@ def evidence_reference(root, candidate, record, rows, context, inputs, protectio
             raise ValueError(f"安全检查 {key} 需核对原始结果，停止复用")
     if not refs:
         raise ValueError("未找到可引用的测试或审查证据")
+    if "L4" in rows["任务分级"]:
+        return f"L4 仅定位本次原始证据 {record.record_id} {record.path} " + " ".join(refs)
     identity = [str(candidate.repository), candidate.version, candidate.paths, candidate.requires_frontend,
                 str(root.resolve()), str(record.path), record.record_id, record.fields, protection, context, inputs]
     key = hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:32]
