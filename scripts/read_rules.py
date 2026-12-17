@@ -76,22 +76,59 @@ def render(group, root=ROOT):
     return "\n\n".join(blocks)
 
 
+def fingerprint(group, body, root, project):
+    identity = "\0".join((str(root.resolve()), str((project or Path.cwd()).resolve()), group, body))
+    return sha256(identity.encode()).hexdigest()[:32]
+
+
 def read_group(group, seen=None, *, root=ROOT, project=None):
     # A caller may supply a fingerprint only while the previous output is in context.
     body = render(group, root)
-    identity = "\0".join((str(root.resolve()), str((project or Path.cwd()).resolve()), group, body))
-    key = sha256(identity.encode()).hexdigest()[:32]
+    key = fingerprint(group, body, root, project)
     header = f"[{group} {key}]"
     return header + (" 未变" if seen == key else "\n" + body)
 
 
+def read_abilities(names, seen=(), *, root=ROOT, project=None):
+    """Read each requested instruction once. This never runs or delegates a review."""
+    catalog = {}
+    for pattern in ("skills/*/SKILL.md", ".agents/skills/*/SKILL.md",
+                    ".agents/experts/*/skills/*/SKILL.md", ".agents/experts/*/agents/*.md"):
+        for page in root.glob(pattern):
+            name = page.parent.name if page.name == "SKILL.md" else page.stem
+            catalog.setdefault(name, []).append(page)
+    result = []
+    for name in dict.fromkeys(names):
+        pages = catalog.get(name, [])
+        if len(pages) != 1:
+            raise ValueError(f"能力名称不存在或有歧义：{name}")
+        page = pages[0]
+        if page.resolve() != root.resolve() / page.relative_to(root) or not page.is_file():
+            raise ValueError(f"能力入口路径异常：{name}")
+        body = page.read_text(encoding="utf-8")
+        if not body.strip():
+            raise ValueError(f"能力入口为空：{name}")
+        path = page.relative_to(root).as_posix()
+        key = fingerprint(path, body, root, project)
+        result.append(f"[{name} {key}] 未变" if key in seen else f"[{path} {key}]\n{body.rstrip()}")
+    return "\n".join(result)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("group", choices=GROUPS)
-    parser.add_argument("--seen", help="仅在同一会话仍可见完整原文时传入该组上次的指纹")
+    parser.add_argument("group", choices=[*GROUPS, "ability"])
+    parser.add_argument("names", nargs="*", help="ability 后接 Skill 或专家目录名")
+    parser.add_argument("--seen", action="append", default=[], help="同会话仍可见原文时传入上次的指纹")
     args = parser.parse_args()
     try:
-        print(read_group(args.group, args.seen))
+        if args.group == "ability":
+            if not args.names:
+                parser.error("ability 需要至少一个名称")
+            print(read_abilities(args.names, args.seen))
+        else:
+            if args.names or len(args.seen) > 1:
+                parser.error("常规规则组只接受单个 --seen 指纹")
+            print(read_group(args.group, next(iter(args.seen), None)))
     except (OSError, ValueError) as exc:
         print(f"读取失败，请直接核对原文：{exc}", file=sys.stderr)
         return 1

@@ -7,9 +7,12 @@ import { fileURLToPath } from 'node:url'
 
 const baseline = 'b0bdcb2a109ae15a811246b0e08157c606d8cdcf'
 const cwd = fileURLToPath(new URL('../../', import.meta.url))
-const [vocabulary, log] = process.argv.slice(2)
-if (!vocabulary || process.argv.length > 4) {
-  throw new Error('Usage: node compare_rule_tokens.mjs VOCAB.tiktoken [SUCCESS_LOG]')
+const args = process.argv.slice(2)
+const p1 = args.at(-1) === '--p1'
+if (p1) args.pop()
+const [vocabulary, log] = args
+if (!vocabulary || args.length > 2) {
+  throw new Error('Usage: node compare_rule_tokens.mjs VOCAB.tiktoken [SUCCESS_LOG] [--p1]')
 }
 const raw = readFileSync(vocabulary)
 const digest = createHash('sha256').update(raw).digest('hex')
@@ -117,4 +120,22 @@ pair('同会话再次核对入口与工程组', count(entry, engineering),
 if (log) {
   const summary = run('python3', '-B', 'scripts/summarize_log.py', resolve(log), '0')
   pair('同一成功日志全文与摘要', count(readFileSync(log, 'utf8')), count(summary))
+}
+if (p1) {
+  const s = JSON.parse(run('python3', '-B', 'tests/workflows/context_samples.py'))
+  console.log('P1 baseline', s.base)
+  pair('历史整份与摘要', count(s.archive), count(s.summary))
+  pair('历史节选与摘要', count(s.excerpt), count(s.summary))
+  pair('证据首次核对', count(s.evidence), count(s.evidence, s.first))
+  pair('证据再次核对', count(s.evidence), count(s.repeat))
+  pair('证据两轮合计', 2 * count(s.evidence), count(s.evidence, s.first, s.repeat))
+  const trace = 'core/20-diff-traceability.md'
+  const oldRule = run('git', 'show', s.base + ':' + trace)
+  const currentRule = readFileSync(cwd + trace, 'utf8')
+  pair('证据两轮含一次追溯规则全文', count(oldRule, s.evidence, s.evidence),
+    count(currentRule, s.evidence, s.first, s.repeat))
+  pair('能力首次读取', count(...s.pages), count(s.initial))
+  pair('能力再次读取', count(...s.pages), count(s.again))
+  pair('能力两轮合计', 2 * count(...s.pages), count(s.initial, s.again))
+  pair('能力同批重复', 2 * count(...s.pages), count(s.initial))
 }

@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -609,6 +610,48 @@ def check_delivery(root, record, candidate, report, require_protection=False):
     check_protection(record, candidate, rows, report, require_protection)
     if not candidate.requires_frontend and FRONTEND_SKILL not in rows["交付审查"]:
         print(f"前端审查不适用：待交付范围未触发 {FRONTEND_SKILL}。")
+    return rows
+
+
+def evidence_inputs(files):
+    """Hash explicit, local inputs without printing their paths or contents."""
+    hashes = []
+    for path in sorted(set(files)):
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            raise ValueError("证据输入须为非空普通文件")
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for block in iter(lambda: source.read(65536), b""):
+                digest.update(block)
+        hashes.append((str(path.resolve()), digest.hexdigest()))
+    return hashes
+
+
+def evidence_reference(root, candidate, record, rows, context, inputs, protection, seen=None):
+    """Summarize already checked evidence. Never supplies or upgrades a result."""
+    if not context.strip() or is_placeholder(context.strip()):
+        raise ValueError("缺少已核对的范围与环境信息")
+    refs = []
+    for field in ("交付测试", "交付审查", "交付复验"):
+        for key, (line, details) in rows[field].items():
+            state = details[1] if field == "交付复验" else details[0]
+            if state == "不适用":
+                continue
+            if state != "通过":
+                raise ValueError(f"{field} {key} 未通过，停止复用")
+            refs.append(f"{field[2:]}{key}@{line}")
+    for key, (_, (state, code, _)) in rows["安全检查"].items():
+        if state != "完成" or code != "0":
+            raise ValueError(f"安全检查 {key} 需核对原始结果，停止复用")
+    if not refs:
+        raise ValueError("未找到可引用的测试或审查证据")
+    identity = [str(candidate.repository), candidate.version, candidate.paths, candidate.requires_frontend,
+                str(root.resolve()), str(record.path), record.record_id, record.fields, protection, context, inputs]
+    key = hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:32]
+    if seen is not None and seen != key:
+        raise ValueError("证据或输入已变化，停止复用，按影响范围重新核验")
+    action = "未变" if seen else "核对原文"
+    return f"[证据 {key}] {action} {record.record_id} {record.path} " + " ".join(refs)
 
 
 def time_entries(path, content):
@@ -640,7 +683,7 @@ def read_sources(root):
     return sources
 
 
-def inspect(root, requested, candidate=None, require_protection=False):
+def inspect(root, requested, candidate=None, require_protection=False, *, evidence=None):
     root = root.resolve()
     print(f"记录根目录：{root}")
     if not root.is_dir():
@@ -718,7 +761,9 @@ def inspect(root, requested, candidate=None, require_protection=False):
             report(record, "同一源文件内记录 ID 重复")
         check_record(record, record_values(record), indexed_months[record.location], feature_keys, report)
         if candidate is not None:
-            check_delivery(root, record, candidate, report, require_protection)
+            rows = check_delivery(root, record, candidate, report, require_protection)
+            if evidence is not None:
+                evidence.append((record, rows))
 
     feature_fields = ("初始功能任务", "后续延续任务", "后续缺陷", "自动关联")
     checked_features = features if not requested else [
@@ -772,6 +817,9 @@ def main():
     parser.add_argument("--non-frontend-path", action="append", default=[], metavar="路径",
                         help="声明已确认的非前端候选路径，须精确匹配，可重复指定")
     parser.add_argument("--require-protection", action="store_true", help="交付时要求恢复点和安全审查证据")
+    parser.add_argument("--evidence-context", help="交付时比对已核范围、命令、环境与依赖等非敏感标识")
+    parser.add_argument("--evidence-file", action="append", type=Path, default=[], help="额外核对的日志或配置，可重复")
+    parser.add_argument("--seen", help="同会话已核实的证据指纹，仅用于比对")
     options = parser.parse_args()
     if options.delivery and not options.record:
         parser.error("--delivery 需要 --record")
@@ -781,6 +829,10 @@ def main():
         parser.error("--candidate 只读取候选，请省略 --records-root")
     if options.require_protection and not options.delivery:
         parser.error("--require-protection 只用于 --delivery")
+    if options.evidence_context is not None and not options.delivery:
+        parser.error("--evidence-context 只用于 --delivery")
+    if (options.evidence_file or options.seen is not None) and not options.evidence_context:
+        parser.error("--evidence-file 和 --seen 需要 --evidence-context")
     if (options.require_frontend_review or options.non_frontend_path) and not (options.candidate or options.delivery):
         parser.error("--require-frontend-review 和 --non-frontend-path 只用于候选或交付检查")
     scope = (options.require_frontend_review, options.non_frontend_path)
@@ -799,11 +851,19 @@ def main():
                 print(f"- {path}")
             return 0
         records_root = records_path(project, options.records_root)
-        status = inspect(records_root, options.record, candidate, options.require_protection)
+        evidence = [] if options.evidence_context is not None else None
+        status = inspect(records_root, options.record, candidate, options.require_protection, evidence=evidence)
         if status == 0 and options.delivery:
+            if evidence is not None:
+                (record, rows), = evidence
+                reference = evidence_reference(records_root, candidate, record, rows, options.evidence_context,
+                                               evidence_inputs(options.evidence_file), options.require_protection,
+                                               options.seen)
             final = read_candidate(candidate.repository, *scope)
             if final.version != candidate.version:
                 raise ValueError("交付核对期间候选版本已变化，请重新验证")
+            if evidence is not None:
+                print(reference)
         return status
     except (OSError, UnicodeError) as error:
         print(f"读取失败：{error}")
