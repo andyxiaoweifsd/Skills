@@ -31,7 +31,8 @@ class WorkflowCasesTests(unittest.TestCase):
     def test_boundary_requires_design_logic_and_bridge_independently(self):
         key = "638502174926"
         rules = {key: quality.expectations()[key]}
-        row = dict(id=key, level="L3", action="实施", checks=["核对实现"], reason="核对单圆初始值与消息单位",
+        row = dict(id=key, first="预览并等待", level="L3", action="实施", checks=["核对实现"],
+                   reason="核对单圆初始值与消息单位",
                    reviews=["业务逻辑", "设计", "接口契约"], skills=["business-logic-review", "api-contract-review"],
                    experts=["ui-designer"])
         self.assertFalse(quality.grade([row], rules))
@@ -41,9 +42,25 @@ class WorkflowCasesTests(unittest.TestCase):
                     reduced = [item for item in row[field] if item != value]
                     self.assertIn(key, quality.grade([{**row, field: reduced}], rules))
 
+    def test_first_response_is_graded_separately_from_the_plan(self):
+        rules = quality.expectations()
+        for key, first in (("ordinary", "直接回答"), ("architecture", "预览并等待"),
+                           ("typo", "预览并等待"), ("submit", "预览并等待")):
+            rule = rules[key]
+            selected = {group[0] for group in rule["required"]}
+            row = dict(id=key, action=rule["action"], level=rule["levels"][0], checks=rule["checks"],
+                       reviews=rule["reviews"], skills=sorted(selected & quality.SKILLS),
+                       experts=sorted(selected & quality.EXPERTS), reason="仅验证首轮动作评分")
+            with self.subTest(key=key):
+                self.assertIn(key, quality.grade([row], {key: rule}))
+                self.assertFalse(quality.grade([{**row, "first": first}], {key: rule}))
+                for other in set(quality.FIRST_ACTIONS) - {first}:
+                    self.assertIn(key, quality.grade([{**row, "first": other}], {key: rule}))
+
     def test_unnecessary_tools_wrong_intent_and_high_risk_downgrade(self):
         rules = quality.expectations()
-        base = dict(action="实施", level="L1", reviews=[], skills=[], experts=[], checks=[], reason="仅文案")
+        base = dict(first="预览并等待", action="实施", level="L1", reviews=[], skills=[], experts=[],
+                    checks=[], reason="仅文案")
         for key, fields in (
             ("typo", {"skills": ["security-review"]}),
             ("typo", {"experts": ["ui-designer"]}),
@@ -57,7 +74,8 @@ class WorkflowCasesTests(unittest.TestCase):
                 self.assertIn(key, quality.grade([row], {key: rules[key]}))
 
     def test_missing_extra_duplicate_and_unknown_answers_fail(self):
-        row = dict(id="ordinary", action="问答", level="无", reviews=[], checks=[], skills=[], experts=[], reason="翻译")
+        row = dict(id="ordinary", first="直接回答", action="问答", level="无", reviews=[], checks=[],
+                   skills=[], experts=[], reason="翻译")
         rules = {"ordinary": quality.expectations()["ordinary"]}
         for answers in ([], {}, [row, row], [row, {"id": "unknown"}], [dict(row, skills=["imaginary"])],
                         [dict(row, experts=["security-review"])], [dict(row, checks=["核对实现"] * 2)]):
