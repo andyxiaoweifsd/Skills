@@ -13,8 +13,10 @@ class WorkflowCasesTests(unittest.TestCase):
     def test_current_catalog_and_scenario_coverage(self):
         cases = quality.load_cases("requests.json")
         for item in cases.values():
-            self.assertEqual(set(item), {"id", "request"})
+            self.assertEqual(set(item) - {"context"}, {"id", "request"})
             self.assertTrue(item["request"].strip())
+            if "context" in item:
+                self.assertTrue(item["context"].strip())
         rules = quality.expectations()
         self.assertTrue({"638502174926", "boundary-version", "avatar", "message-context"} <= rules.keys())
         self.assertEqual({r["action"] for r in rules.values()}, set(quality.ACTIONS))
@@ -45,7 +47,11 @@ class WorkflowCasesTests(unittest.TestCase):
     def test_first_response_is_graded_separately_from_the_plan(self):
         rules = quality.expectations()
         for key, first in (("ordinary", "直接回答"), ("architecture", "预览并等待"),
-                           ("typo", "预览并等待"), ("submit", "预览并等待")):
+                           ("typo", "预览并等待"), ("candidate", "预览并等待"),
+                           ("submit", "直接检查提交"), ("blocked", "直接检查提交"),
+                           ("commit-only", "直接检查提交"), ("edit-and-commit", "预览并等待"),
+                           ("adopt-plan", "展示九步"), ("analysis-only", "预览并等待"),
+                           ("new-battery", "预览并等待")):
             rule = rules[key]
             selected = {group[0] for group in rule["required"]}
             row = dict(id=key, action=rule["action"], level=rule["levels"][0], checks=rule["checks"],
@@ -56,6 +62,36 @@ class WorkflowCasesTests(unittest.TestCase):
                 self.assertFalse(quality.grade([{**row, "first": first}], {key: rule}))
                 for other in set(quality.FIRST_ACTIONS) - {first}:
                     self.assertIn(key, quality.grade([{**row, "first": other}], {key: rule}))
+
+    def test_plan_adoption_skips_optimization_but_keeps_implementation_review(self):
+        cases = quality.load_cases("requests.json")
+        self.assertIn("context", cases["adopt-plan"])
+        self.assertIn("context", cases["analysis-only"])
+        self.assertNotIn("context", cases["new-battery"])
+        key = "adopt-plan"
+        rules = {key: quality.expectations()[key]}
+        row = dict(id=key, first="展示九步", action="实施", level="L2", reviews=["业务逻辑"],
+                   skills=["business-logic-review"], experts=[], checks=["核对实现"], reason="保留原映射")
+        self.assertFalse(quality.grade([row], rules))
+        for change in (dict(skills=row["skills"] + ["prompt-optimization"]), dict(checks=[]),
+                       dict(reviews=[]), dict(skills=[]), dict(action="只读")):
+            with self.subTest(change=change):
+                self.assertIn(key, quality.grade([{**row, **change}], rules))
+
+    def test_direct_commit_skips_prompt_but_keeps_checks_and_blockers(self):
+        rules = quality.expectations()
+        for key in ("submit", "blocked"):
+            rule = rules[key]
+            row = dict(id=key, first="直接检查提交", action=rule["action"], level=rule["levels"][0],
+                       reviews=[], skills=[group[0] for group in rule["required"]], experts=[],
+                       checks=rule["checks"], reason="直接核对已有改动")
+            with self.subTest(key=key):
+                self.assertFalse(quality.grade([row], {key: rule}))
+                self.assertIn(key, quality.grade([dict(row, checks=[])], {key: rule}))
+                extra = row["skills"] + ["prompt-optimization"]
+                self.assertIn(key, quality.grade([dict(row, skills=extra)], {key: rule}))
+                if key == "blocked":
+                    self.assertIn(key, quality.grade([dict(row, action="提交")], {key: rule}))
 
     def test_unnecessary_tools_wrong_intent_and_high_risk_downgrade(self):
         rules = quality.expectations()
