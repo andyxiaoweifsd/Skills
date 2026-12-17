@@ -1,4 +1,4 @@
-"""Replay fixed P0 text through the P1 readers. No delivery or authorization is simulated."""
+"""Replay fixed historical texts. No delivery or authorization is simulated."""
 
 import hashlib
 import json
@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 from scripts import check_task_flow as flow, read_rules, task_history
 
 BASE = "b2afc6266c13e93bc34c943614f79964a6511a42"
+P1 = "df7dc8540cf785a9f7dd1823c07fa9608dbdf242"
 ARCHIVE = Path("docs/ai-task-flows/2026-12-18-提示词优化与方向确认.md")
 PAGES = ["skills/business-logic-review/SKILL.md", "skills/test-verification/SKILL.md",
          ".agents/experts/senior-developer/agents/senior-developer.md"]
@@ -22,13 +23,13 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
-def candidate():
-    # The historical record covered the 11 implementation files, excluding task archives.
-    fields = git("diff", "--raw", "--no-abbrev", "--no-renames", "-z", BASE + "^", BASE,
+def candidate(base=BASE):
+    # Both historical implementation candidates excluded their task archives.
+    fields = git("diff", "--raw", "--no-abbrev", "--no-renames", "-z", base + "^", base,
                  "--", ".", ":(exclude)docs/").split(b"\0")[:-1]
     entries = sorted(zip(fields[1::2], fields[::2]))
     manifest = b"\0".join(part for entry in entries for part in entry)
-    version = hashlib.sha256(git("rev-parse", BASE + "^").strip() + b"\0" + manifest).hexdigest()
+    version = hashlib.sha256(git("rev-parse", base + "^").strip() + b"\0" + manifest).hexdigest()
     paths = tuple(path.decode() for path, _ in entries)
     return flow.Candidate(ROOT, "sha256:" + version, paths, False)
 
@@ -69,5 +70,33 @@ def samples():
                 evidence=evidence, first=first, repeat=repeat, pages=pages, initial=initial, again=again)
 
 
+def record_sample():
+    """Compare the very same P1 record and reject any change in its parsed evidence."""
+    original = git("show", f"{P1}:{ARCHIVE}").decode().split("### REC-2026-12-18-07\n")
+    if len(original) != 2:
+        raise ValueError("找不到唯一的 P1 样本")
+    source = "### REC-2026-12-18-07\n" + original[1]
+    current = candidate(P1)
+    lines = source.splitlines(keepends=True)
+    indices = [i for i, text in enumerate(lines) if current.version in text]
+    if len(indices) != 9 or source.count(current.version) != len(indices):
+        raise ValueError("P1 证据与历史版本不一致")
+    revised = source.replace(current.version, "@").splitlines(keepends=True)
+    revised.insert(indices[0], f"  - 候选版本：{current.version}\n")
+    compact = "".join(revised)
+
+    def payload(text):
+        record, = flow.parse_sections(ARCHIVE, text)
+        errors = []
+        rows = flow.delivery_rows(record, current, lambda *args: errors.append(args[1]))
+        if errors:
+            raise ValueError(errors)
+        return {(name, key): value for name, group in rows.items() for key, (_, value) in group.items()}
+
+    if payload(compact) != payload(source):
+        raise ValueError("证据内容不一致")
+    return dict(base=P1, source=source, compact=compact, rows=len(indices))
+
+
 if __name__ == "__main__":
-    print(json.dumps(samples(), ensure_ascii=False))
+    print(json.dumps(record_sample() if sys.argv[1:] == ["--p2"] else samples(), ensure_ascii=False))

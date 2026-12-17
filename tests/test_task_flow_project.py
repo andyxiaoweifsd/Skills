@@ -249,6 +249,11 @@ class TaskFlowProjectTests(ProjectFixture):
                     f"  - 安全检查：{version} | SEC1 | 完成 | 0 | 通过访问控制检查\n")
         evidence = scope + point + tests + security
         self.assert_success(self.delivery(evidence=evidence))
+        compact = f"  - 候选版本：{version}\n" + evidence.replace(version, "@")
+        self.assert_success(self.delivery(evidence=compact))
+        blocked = self.delivery(evidence=compact.replace("完成 | 0", "执行失败 | 1"))
+        self.assertNotEqual(blocked.returncode, 0, blocked.stdout)
+        self.assertIn("SEC1", blocked.stdout)
         for original, replacement, reason in (
             (point, "", "恢复点"), (security, "", "安全审查"),
             (security, f"  - 安全审查：{version} | 不适用 | 不适用 | 无影响\n", "安全审查"),
@@ -298,6 +303,74 @@ class TaskFlowProjectTests(ProjectFixture):
         failed = self.delivery(evidence=evidence.partition("  - 交付测试：")[0])
         self.assertNotEqual(failed.returncode, 0, failed.stdout)
         self.assertIn("必测项 T1", failed.stdout)
+
+    def test_compact_delivery_preserves_reviews_defects_and_evidence_reuse(self):
+        version, legacy = self.passing_test()
+        compact = f"  - 候选版本：{version}\n" + legacy.replace(version, "@").replace("评审要求：无", "评审要求：架构")
+        compact += ("  - 交付审查：@ | 架构 | 通过 | 入口与调用方一致\n"
+                    "  - 交付缺陷：D1 | 测试 | 顺序错误\n"
+                    "  - 交付复验：@ | D1 | 测试 | 通过 | 顺序已恢复\n")
+        self.assert_success(self.delivery(evidence=compact))
+        args = ("--record", RECORD, "--delivery", "--evidence-context", "T1 CLI linux v1")
+        first = self.cli(self.business, *args)
+        self.assert_success(first)
+        for label in ("测试T1@", "审查架构@", "复验D1@"):
+            self.assertIn(label, first.stdout)
+        key = re.search(r"\[证据 ([0-9a-f]{32})\]", first.stdout)[1]
+        self.assert_success(self.cli(self.business, *args, "--seen", key))
+        for old, new, reason in (
+            ("通过 | 0", "通过 | 1", "退出码"),
+            ("架构 | 通过", "架构 | 阻断", "审查未通过"),
+            ("D1 | 测试 | 通过", "D1 | 审查 | 通过", "原发现环节"),
+        ):
+            with self.subTest(reason=reason):
+                failed = self.delivery(evidence=compact.replace(old, new))
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn(reason, failed.stdout)
+
+    def test_compact_declaration_must_be_local_unique_complete_and_first(self):
+        version, legacy = self.passing_test()
+        header = f"  - 候选版本：{version}\n"
+        compact = legacy.replace(version, "@")
+        for invalid, reason in (
+            (compact, "未在本记录声明"),
+            (compact + header, "未在本记录声明"),
+            (header.lstrip() + compact, "应缩进"),
+            (header + header + compact, "只能声明一次"),
+            (header.replace(version, version[:-1]) + compact, "完整"),
+            (header.replace(version, "sha256:" + "z" * 64) + compact, "完整"),
+            (header + legacy, "混用"),
+            (legacy + header, "混用"),
+            (header + compact.replace("@ |", " |"), "格式错误"),
+            (header + compact.replace("@ |", "@other |"), "不可混用"),
+        ):
+            with self.subTest(invalid=invalid):
+                failed = self.delivery(evidence=invalid)
+                self.assertNotEqual(failed.returncode, 0, failed.stdout)
+                self.assertIn(reason, failed.stdout)
+
+    def test_reference_cannot_inherit_another_records_declaration(self):
+        version, legacy = self.passing_test()
+        self.delivery(evidence=legacy.replace(version, "@"))
+        source = self.business / SOURCE
+        source.write_text(f"### OTHER-2030-01-07-02\n- 验证：已核实\n  - 候选版本：{version}\n"
+                          + source.read_text(encoding="utf-8"), encoding="utf-8")
+        failed = self.cli(self.business, "--record", RECORD, "--delivery")
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("未在本记录声明", failed.stdout)
+
+    def test_compact_header_does_not_supply_a_result_or_follow_a_new_candidate(self):
+        version, legacy = self.passing_test()
+        compact = f"  - 候选版本：{version}\n" + legacy.replace(version, "@")
+        failed = self.delivery(summary="", evidence=compact)
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("缺少实际验证结论", failed.stdout)
+        self.assert_success(self.delivery(evidence=compact))
+        (self.business / "scope.txt").write_text("different\n", encoding="utf-8")
+        self.git(self.business, "add", "--", "scope.txt")
+        failed = self.delivery(evidence=compact)
+        self.assertNotEqual(failed.returncode, 0, failed.stdout)
+        self.assertIn("候选版本已过期", failed.stdout)
 
     def test_open_blocker_overrides_passing_results(self):
         _, evidence = self.passing_test()

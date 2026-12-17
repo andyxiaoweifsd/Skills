@@ -45,6 +45,7 @@ DELIVERY_WIDTHS = {
     "交付测试要求": 2, "交付审查": 4, "交付测试": 5, "交付缺陷": 3, "交付复验": 5, **PROTECTION_WIDTHS,
 }
 VERSIONED_ROWS = {"交付审查", "交付测试", "交付复验", "安全审查", "安全检查要求", "安全检查"}
+CANDIDATE_FIELD = "候选版本"
 SINGLE_ROWS = {"任务分级", "评审要求", "交付测试要求", "恢复点", "安全审查", "安全检查要求"}
 REVIEW_DIRECTIONS = ("设计", "业务逻辑", "接口契约", "数据一致性", "架构")
 PLACEHOLDERS = {
@@ -155,7 +156,7 @@ def record_values(record):
     verification = [
         text for _, text in record.fields.get("验证", ())
         if not ((marker := FIELD.fullmatch(text)) and
-                (marker[1] in PLAN_WIDTHS or marker[1] in DELIVERY_WIDTHS))
+                (marker[1] in PLAN_WIDTHS or marker[1] in DELIVERY_WIDTHS or marker[1] == CANDIDATE_FIELD))
     ]
     values["验证"] = "\n".join(verification).strip() or record.value(*FIELDS["验证"])
     return values
@@ -434,13 +435,27 @@ def is_placeholder(text):
 
 def delivery_rows(record, candidate, report):
     rows = {name: {} for name in DELIVERY_WIDTHS}
-    for name in sorted(record.fields.keys() & (DELIVERY_WIDTHS.keys() | {"阻塞问题"})):
+    # Only a preceding declaration inside this record can bind an explicit @.
+    declared = None
+    for name in sorted(record.fields.keys() & (DELIVERY_WIDTHS.keys() | {"阻塞问题", CANDIDATE_FIELD})):
         report(record, f"{name}应缩进写在验证字段下", record.fields[name][0][0])
     for line, text in record.fields.get("验证", ()):
         marker = FIELD.fullmatch(text)
         if not marker:
             continue
         name, value = marker.groups()
+        if name == CANDIDATE_FIELD:
+            if declared is not None:
+                report(record, "候选版本只能声明一次", line)
+                continue
+            if any(rows[field] for field in VERSIONED_ROWS):
+                report(record, "候选版本须在全部版本证据前声明，不可混用两种格式", line)
+            declared = value.strip()
+            if not re.fullmatch(r"sha256:[0-9a-f]{64}", declared):
+                report(record, "候选版本须为完整的 sha256 标识", line)
+            elif declared != candidate.version:
+                report(record, "候选版本已过期，需针对当前候选重新验证", line)
+            continue
         if name == "阻塞问题":
             parts = [part.strip() for part in value.split("|", 2)]
             if len(parts) == 3 and parts[1] == "未决":
@@ -453,6 +468,14 @@ def delivery_rows(record, candidate, report):
             continue
         if name in VERSIONED_ROWS:
             version, key, *evidence = parts
+            if version == "@":
+                if declared is None:
+                    report(record, f"{name} {key} 引用前未在本记录声明候选版本", line)
+                    continue
+                version = declared
+            elif declared is not None:
+                report(record, f"{name} {key} 应使用 @ 引用候选版本，不可混用两种格式", line)
+                continue
             if version != candidate.version:
                 report(record, f"{name} {key} 证据版本已过期，需针对当前候选重新验证", line)
                 continue

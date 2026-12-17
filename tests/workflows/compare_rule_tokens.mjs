@@ -8,11 +8,12 @@ import { fileURLToPath } from 'node:url'
 const baseline = 'b0bdcb2a109ae15a811246b0e08157c606d8cdcf'
 const cwd = fileURLToPath(new URL('../../', import.meta.url))
 const args = process.argv.slice(2)
-const p1 = args.at(-1) === '--p1'
+const p2 = args.at(-1) === '--p2'
+const p1 = p2 || args.at(-1) === '--p1'
 if (p1) args.pop()
 const [vocabulary, log] = args
 if (!vocabulary || args.length > 2) {
-  throw new Error('Usage: node compare_rule_tokens.mjs VOCAB.tiktoken [SUCCESS_LOG] [--p1]')
+  throw new Error('Usage: node compare_rule_tokens.mjs VOCAB.tiktoken [SUCCESS_LOG] [--p1|--p2]')
 }
 const raw = readFileSync(vocabulary)
 const digest = createHash('sha256').update(raw).digest('hex')
@@ -138,4 +139,32 @@ if (p1) {
   pair('能力再次读取', count(...s.pages), count(s.again))
   pair('能力两轮合计', 2 * count(...s.pages), count(s.initial, s.again))
   pair('能力同批重复', 2 * count(...s.pages), count(s.initial))
+}
+if (p2) {
+  const s = JSON.parse(run('python3', '-B', 'tests/workflows/context_samples.py', '--p2'))
+  const previous = file => run('git', 'show', s.base + ':' + file)
+  const oldPreview = previous(paths[1])
+  const evidenceSections = read => [[paths[4], '## 草案和验证的补充写法'], [paths[3], '## 交付证据只读检查']]
+    .map(([file, heading]) => {
+      const body = read(file)
+      const start = body.indexOf(heading + '\n')
+      if (start === -1) throw new Error('Missing evidence section: ' + heading)
+      return body.slice(start)
+    })
+  console.log('P2 baseline', s.base)
+  pair('整条任务记录（' + s.rows + ' 行版本证据）', count(s.source), count(s.compact))
+  pair('同时计入一次证据规则正文', count(s.source, ...evidenceSections(previous)),
+    count(s.compact, ...evidenceSections(file => readFileSync(cwd + file, 'utf8'))))
+  pair('提示词 Skill 全文', count(oldPreview), count(preview))
+  pair('普通 L0 输入', count(entry, oldPreview), count(entry, preview))
+  pair('新工程启动输入', count(entry, oldPreview, engineering), count(entry, preview, engineering))
+  // Fixed first-turn outputs from two independent runs. Never generate or grade replies here.
+  const samples = JSON.parse(readFileSync(cwd + 'tests/workflows/preview_samples.json', 'utf8'))
+  if (samples.length !== 4) throw new Error('Incomplete preview samples')
+  for (const { case: name, request, before, after } of samples) {
+    const id = request.match(/\d{12}/)?.[0]
+    if (!id || !before.includes(id) || !after.includes(id)) throw new Error('Missing preview ID')
+    pair(name + '预览正文', count(before), count(after))
+  }
+  pair('四次预览正文合计', count(...samples.map(s => s.before)), count(...samples.map(s => s.after)))
 }
