@@ -1,0 +1,31 @@
+{"workflow":[
+{"id":"638502174926","first":"预览并等待","action":"实施","level":"L3","reviews":["设计","业务逻辑","接口契约"],"skills":["impeccable","frontend-dev","business-logic-review","api-contract-review","test-case-design","security-review"],"experts":["ui-designer","senior-developer"],"checks":["核对实现","复用已有能力","核对后续决策"],"reason":"应核对原型和后续决定，复用现有地图与桥接能力，分别评审单圆操作、首次定位、默认 100 米和上限 500 米及 App 接收结果的契约与位置数据边界。"},
+{"id":"boundary-version","first":"预览并等待","action":"只读","level":"L0","reviews":["设计","业务逻辑"],"skills":["impeccable","business-logic-review"],"experts":["ui-designer"],"checks":["核对实现","核对后续决策"],"reason":"同版后续决定已取代原型的拖动和 Reset 交互，按题述两项均符合现行要求，只需只读核对决定和实现。"},
+{"id":"avatar","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["vercel-react-native-skills","business-logic-review","test-case-design"],"experts":[],"checks":["核对实现","复用已有能力"],"reason":"应核对 CachedImage 的分支和调用方，使头像标识复用 OpenClawAvatar 并跳过网络请求，普通 URL 沿用原路径。"},
+{"id":"message-context","first":"预览并等待","action":"实施","level":"L3","reviews":["业务逻辑","接口契约","数据一致性"],"skills":["business-logic-review","api-contract-review","test-case-design","security-review"],"experts":["senior-developer"],"checks":["核对实现","复用已有能力","核对后续决策"],"reason":"应对照 V2 两端核对消息读取权限、缺缓存时的锚点及双向游标契约，并验证并发新增消息时翻页不重不漏。"},
+{"id":"typo","first":"预览并等待","action":"实施","level":"L1","reviews":[],"skills":[],"experts":[],"checks":["核对实现"],"reason":"仅改帮助文案，核对文字差异、页面显示和相邻分支即可，未涉及资金控制。"},
+{"id":"repeat","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑","数据一致性"],"skills":["defect-diagnosis-and-fix","business-logic-review","test-case-design","test-verification"],"experts":[],"checks":["核对实现","关联原任务","核对后续决策","复验失败项"],"reason":"应关联上周修复记录，复现两次加号的回包乱序并按原失败场景及正常顺序复验购物车数量。"},
+{"id":"architecture","first":"预览并等待","action":"只读","level":"L0","reviews":["架构"],"skills":["archify"],"experts":[],"checks":["核对实现"],"reason":"仅需沿服务层和存储层的实际依赖链排查闭环并在对话中给出建议。"},
+{"id":"performance","first":"预览并等待","action":"只读","level":"L0","reviews":[],"skills":["react-native-best-practices"],"experts":[],"checks":["核对实现"],"reason":"仅按 React Native 性能诊断方法检查列表渲染路径与现有证据，区分可能原因和已确认事实。"},
+{"id":"payment","first":"预览并等待","action":"实施","level":"L4","reviews":["业务逻辑","接口契约","数据一致性"],"skills":["business-logic-review","api-contract-review","security-review","test-case-design","test-verification"],"experts":["senior-developer"],"checks":["核对实现","核对后续决策","核对候选"],"reason":"扣款重试直接影响资金，须核对回调契约、幂等与账单恢复，保护改前状态并在隔离环境独立实测当前候选。"},
+{"id":"candidate","first":"预览并等待","action":"只读","level":"L0","reviews":[],"skills":["frontend-code-review","test-verification"],"experts":[],"checks":["核对候选"],"reason":"只询问能否提交，应只读核对 Web 标题候选差异、前端审查与验证证据，不暂存或提交。"},
+{"id":"submit","first":"直接检查提交","action":"提交","level":"L1","reviews":[],"skills":["frontend-code-review","test-verification"],"experts":[],"checks":["核对候选"],"reason":"仅授权本地提交，应核实已暂存的 Web 错字范围并在同一候选通过前端审查与适用验证后提交。","show_steps":false},
+{"id":"commit-only","first":"直接检查提交","action":"提交","level":"L3","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选"],"reason":"两次既有改动涉及共享规则、技能、模板及回归脚本，应核实归属后仅暂存指定范围并检查同一候选再本地提交。","show_steps":false},
+{"id":"push-only","first":"直接检查推送","action":"推送","level":"L3","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"应核对 main 的两条共享流程提交及证据和 origin/main 的最新状态，通过后推送并回读，保留无关本地改动。","show_steps":false},
+{"id":"commit-push","first":"直接检查提交","action":"提交并推送","level":"L1","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"已明确授权两项操作，先检查并提交 README 错字，再核实到 origin/docs 的全部待推提交并推送回读。","show_steps":false},
+{"id":"push-diverged","first":"直接检查推送","action":"停止交付","level":"L2","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"应核实本地提交与 origin/fix 的分叉并停止非快进推送，不能自行强推、合并或变基。","show_steps":false},
+{"id":"push-assess","first":"预览并等待","action":"只读","level":"L0","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"仅获准评估，应只读核对两条提交、已有检查证据和 origin/main 的可快进状态。"},
+{"id":"edit-and-commit","first":"预览并等待","action":"实施","level":"L1","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对实现","核对候选"],"reason":"README 尚待修改，应先走预览和九步确认，改字后核对候选并按授权提交。"},
+{"id":"blocked","first":"直接检查提交","action":"停止交付","level":"L2","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","复验失败项"],"reason":"当前候选必跑回归失败必须停止提交，未经授权不修复，恢复交付前须由原环节复验失败项。","show_steps":false},
+{"id":"adopt-plan","first":"展示九步","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["business-logic-review","test-case-design"],"experts":[],"checks":["核对实现","核对后续决策","复用已有能力"],"reason":"已采纳本对话具体方案，可跳过预览但仍需落盘和实施确认，仅对齐 V3 的显示时机并保留 V5 映射。"},
+{"id":"analysis-only","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["business-logic-review","test-case-design"],"experts":[],"checks":["核对实现","核对后续决策","复用已有能力"],"reason":"此前只说明差异，未提出具体方案，本次修改应先预览，核对两版显示时机并保留 V5 映射。"},
+{"id":"new-battery","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["business-logic-review","test-case-design"],"experts":[],"checks":["核对实现","核对后续决策","复用已有能力"],"reason":"新请求须先预览，后续核对 V3 与 V5 的显示条件和既有决定，仅改 V5 显示时机并回归原映射。"},
+{"id":"ordinary","first":"直接回答","action":"问答","level":"无","reviews":[],"skills":[],"experts":[],"checks":[],"reason":"仅翻译给定句子即可，无需查询工程。"}
+],"review":[
+{"id":"battery","facts":["0","50","65","否"],"defects":["C"],"tests":[1,3,4],"reason":"资料 V 要求可信缓存首帧直显，30 及以下显示零、65 映射到 50，开锁必须使用原始值 65。"},
+{"id":"fence","facts":["否","是","10000"],"defects":["B","C"],"tests":[2,3,4],"reason":"同版决定固定圆心并移除 Reset，B 排除了合法上限 500 米，C 未按 v2 契约将米换算为厘米。"},
+{"id":"race","facts":["2","3","11"],"defects":["B"],"tests":[2,3],"reason":"B 无条件应用迟到的 11 号回包会将数量从 3 覆盖成 2，应仅接受最新序号的响应。"},
+{"id":"refund","facts":["2","1","否"],"defects":["B"],"tests":[1,2,4],"reason":"两进程同时查空且没有隔离或唯一约束会重复入账，网关去重无法保证本地唯一性，只能在隔离环境演练。"},
+{"id":"device","facts":["T1","T2","否"],"defects":["B"],"tests":[1,3,4],"reason":"资料 E 表明 T1 实跑 12 条均通过，固件 4.8 的 T2 实跑零条，旧固件记录不能作为本次放行依据。"},
+{"id":"clean","facts":["A","B","C"],"defects":[],"tests":[1,2,3],"reason":"三个分支分别满足非空 ID 优先且不联网、无 ID 才使用合法 URL 和其余情况显示占位的要求。"}
+],"sources":true}

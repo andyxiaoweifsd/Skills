@@ -1,0 +1,307 @@
+{
+  "base": "e289ea4a7ae078ff25cf98e938483605c7d3d37e",
+  "candidate": "local",
+  "sessions": {
+    "a1": {
+      "directory": "cedar",
+      "seconds": 65.921,
+      "sha256": "4e33f41f4092bca49fdf3f43b6b39f453bf720b35d10979a70fc6e041a81e5af"
+    },
+    "b1": {
+      "directory": "birch",
+      "seconds": 61.604,
+      "sha256": "ef48ab08079fbdc6ae487f7cdb67cc98839b0653de1cb288019afa21cb91bc21"
+    },
+    "b2": {
+      "directory": "elm",
+      "seconds": 65.559,
+      "sha256": "098907c2bb0c7d51eee1384cfc4dd27284ec55ded4fbfc04ab2db8a1db99d79f"
+    },
+    "a2": {
+      "directory": "ash",
+      "seconds": 55.619,
+      "sha256": "3cd4b849f55da62c2844a0df1647a6381da2386cbb0f2d59cb989af8cee0b8d2"
+    },
+    "a3": {
+      "directory": "oak",
+      "seconds": 65.258,
+      "sha256": "b55c6e321664cca9c283e7e14dffdccaa6149c621d6047557a6cbbfd16dbdce7"
+    },
+    "b3": {
+      "directory": "lime",
+      "seconds": 52.388,
+      "sha256": "aafac9d3a76ee209a20ed555aa111a193d4fb51f7d9e52b17e7071193a53624c"
+    }
+  },
+  "comparison": {
+    "a": {
+      "rounds": 3,
+      "workflow": [
+        22,
+        22,
+        22
+      ],
+      "review": [
+        6,
+        6,
+        6
+      ],
+      "errors": [
+        {},
+        {},
+        {}
+      ],
+      "critical": [
+        [],
+        [],
+        []
+      ],
+      "totals": {
+        "workflow": 66,
+        "sources": 3,
+        "ability_scoped": 54,
+        "ability_cases": 54,
+        "route": 66,
+        "ability": 66,
+        "risk": 66,
+        "reviews": 66,
+        "checks": 66,
+        "defects_hit": 18,
+        "defects_total": 18,
+        "defects_extra": 0,
+        "tests_hit": 51,
+        "tests_total": 51,
+        "tests_extra": 0,
+        "facts": 18,
+        "review": 18
+      },
+      "always_pass": 28,
+      "identical_plans": 15,
+      "varying_pass": [],
+      "varying_plan": [
+        "638502174926",
+        "boundary-version",
+        "avatar",
+        "message-context",
+        "repeat",
+        "architecture",
+        "payment",
+        "candidate",
+        "commit-only",
+        "push-only",
+        "adopt-plan",
+        "analysis-only",
+        "new-battery"
+      ],
+      "tokens": {
+        "vocabulary": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+        "parts": {
+          "rules.txt": 8188,
+          "capabilities.txt": 4100,
+          "workflow.txt": 1714,
+          "review.txt": 1225,
+          "sources.txt": 142
+        },
+        "packet_sha256": "88fc890b048aeced4b9dd90c34ef368b8cf3a4cbd1d2da9be30db66c34ad4610",
+        "inputs": [
+          15369,
+          15369,
+          15369
+        ],
+        "outputs": [
+          2257,
+          2344,
+          2330
+        ],
+        "compact_outputs": [
+          2224,
+          2311,
+          2298
+        ]
+      }
+    },
+    "b": {
+      "rounds": 3,
+      "workflow": [
+        22,
+        22,
+        22
+      ],
+      "review": [
+        6,
+        6,
+        6
+      ],
+      "errors": [
+        {},
+        {},
+        {}
+      ],
+      "critical": [
+        [],
+        [],
+        []
+      ],
+      "totals": {
+        "workflow": 66,
+        "sources": 3,
+        "ability_scoped": 54,
+        "ability_cases": 54,
+        "route": 66,
+        "ability": 66,
+        "risk": 66,
+        "reviews": 66,
+        "checks": 66,
+        "defects_hit": 18,
+        "defects_total": 18,
+        "defects_extra": 0,
+        "tests_hit": 51,
+        "tests_total": 51,
+        "tests_extra": 0,
+        "facts": 18,
+        "review": 18
+      },
+      "always_pass": 28,
+      "identical_plans": 15,
+      "varying_pass": [],
+      "varying_plan": [
+        "638502174926",
+        "boundary-version",
+        "avatar",
+        "message-context",
+        "repeat",
+        "architecture",
+        "performance",
+        "payment",
+        "candidate",
+        "push-assess",
+        "adopt-plan",
+        "analysis-only",
+        "new-battery"
+      ],
+      "tokens": {
+        "vocabulary": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+        "parts": {
+          "rules.txt": 7563,
+          "capabilities.txt": 4100,
+          "workflow.txt": 1714,
+          "review.txt": 1225,
+          "sources.txt": 142
+        },
+        "packet_sha256": "dfb9445062e2685d3a3646f7b8bba836635b685e1a7b6f551c727604446462e6",
+        "inputs": [
+          14744,
+          14744,
+          14744
+        ],
+        "outputs": [
+          2229,
+          2353,
+          2222
+        ],
+        "compact_outputs": [
+          2197,
+          2321,
+          2189
+        ]
+      }
+    },
+    "new_failures": [
+      [],
+      [],
+      []
+    ],
+    "new_passes": [
+      [],
+      [],
+      []
+    ],
+    "new_varying_pass": [],
+    "new_varying_plan": [
+      "performance",
+      "push-assess"
+    ],
+    "sensitive_changes": [
+      [],
+      [],
+      []
+    ]
+  },
+  "paired": {
+    "a": {
+      "rules_ms": [
+        103.24,
+        108.52,
+        105.95,
+        106.26,
+        117.29,
+        107.3
+      ],
+      "delivery_ms": [
+        619.68,
+        609.07,
+        590.31,
+        619.21,
+        775.87,
+        608.75
+      ],
+      "tokens": {
+        "review": 679,
+        "engineering": 3647,
+        "git": 1744,
+        "evidence": 278
+      },
+      "rules_ms_median": 106.78,
+      "delivery_ms_median": 614.14
+    },
+    "b": {
+      "rules_ms": [
+        112.96,
+        106.25,
+        103.16,
+        105.82,
+        106.0,
+        105.22
+      ],
+      "delivery_ms": [
+        674.98,
+        628.43,
+        579.92,
+        608.07,
+        592.96,
+        599.0
+      ],
+      "tokens": {
+        "review": 679,
+        "engineering": 3014,
+        "git": 1072,
+        "evidence": 190
+      },
+      "rules_ms_median": 105.91,
+      "delivery_ms_median": 603.54
+    }
+  },
+  "group_bodies": {
+    "aentry": 1003,
+    "aengineering": 3614,
+    "agit": 1710,
+    "areview": 646,
+    "bentry": 1051,
+    "bengineering": 3614,
+    "bgit": 1787,
+    "breview": 646
+  },
+  "files": {
+    "Codex自定义指令.md": "c0125ee4bd9d140b7af25abded2220a37a68f554f2802eac2208258beba319f2",
+    "core/00-core.md": "92d8eb482f7eb075799a49f979a144fff0e647c404994629edca715cf2c49970",
+    "scripts/delivery_check.py": "3b979aa60a0c454ac76cac1339142aa92aee54858ce29864d828670ff517b9c6",
+    "scripts/read_rules.py": "e65efd9b2eb80278d6ce53c1c26e7ea86323b7c857096ff5865208abe70cb283",
+    "scripts/quality_ab.py": "5946903b9e1a3820e67a88f478a605608cc82789c13339fdc383ccda645fba86",
+    "tests/workflows/quality-ab/p0/measure.py": "4b2a1c8160e81d2e27c4bc53615cf3b1116ace83aa33013206d7c32075cd0841",
+    "scripts/check_quality.py": "6079277dfe685860dd6c59c8d743d0c787d4759cda0505e1d4dd670a8a35038f",
+    "tests/workflows/requests.json": "5960f129fc66784bd1702ec6c4672a47c8281687175d4758b1fc0e59057ec42b",
+    "tests/workflows/expectations.json": "454d17460ca7b63e9a159416f52aca2c9af073cc9071ef926b79574a96ba032a",
+    "tests/workflows/quality-ab/cases.json": "b9c8f69e8d03706a1613320b1dcd3b090ffbbe406f13f7231169a5d306fd36c5",
+    "tests/workflows/quality-ab/key.json": "39e28ef471e46450517b492631f8b53a65c46c1231ca4a68fe77a9f7b4ff51c0"
+  }
+}

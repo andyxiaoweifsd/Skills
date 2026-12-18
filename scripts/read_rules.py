@@ -59,21 +59,38 @@ def boundary(lines, heading):
     return lines.index(heading)
 
 
-def render(group, root=ROOT):
-    sources = {}
-    blocks = []
+# Only forward transitions can consult a previous group. L0 never opens engineering files.
+REUSE = {"engineering": {"review"}, "git": {"engineering", "evidence"}}
+
+
+def sections(group, root, sources):
     for name, first, last in GROUPS[group]:
         if name not in sources:
             sources[name] = (root / name).read_text(encoding="utf-8").splitlines()
-            blocks.append(f"[{name}]")
         lines = sources[name]
         start = boundary(lines, first) if first else 0
         end = boundary(lines, last) if last else len(lines)
-        section = "\n".join(lines[start:end]).strip()
-        if not section:
+        if not any(line.strip() for line in lines[start:end]):
             raise ValueError(f"{name} 的章节为空或顺序有误")
-        blocks.append(section)
+        yield name, start, end
+
+
+def format_sections(parts, sources, covered=()):
+    blocks, named = [], set()
+    for name, start, end in parts:
+        lines = sources[name]
+        section = "\n".join(lines[i] for i in range(start, end) if (name, i) not in covered).strip()
+        if section:
+            if name not in named:
+                blocks.append(f"[{name}]")
+                named.add(name)
+            blocks.append(section)
     return "\n\n".join(blocks)
+
+
+def render(group, root=ROOT):
+    sources = {}
+    return format_sections(sections(group, root, sources), sources)
 
 
 def fingerprint(group, body, root, project):
@@ -81,12 +98,28 @@ def fingerprint(group, body, root, project):
     return sha256(identity.encode()).hexdigest()[:32]
 
 
-def read_group(group, seen=None, *, root=ROOT, project=None):
-    # A caller may supply a fingerprint only while the previous output is in context.
-    body = render(group, root)
+def read_group(group, seen=None, *, root=ROOT, project=None, reuse=()):
+    # Re-check previous fingerprints against the same snapshot used for this output.
+    sources, covered, matched = {}, set(), []
+    parts = list(sections(group, root, sources))
+    body = format_sections(parts, sources)
     key = fingerprint(group, body, root, project)
+    for item in reuse:
+        previous, _, digest = item.partition("=")
+        if previous not in REUSE.get(group, ()):
+            raise ValueError(f"不支持从 {previous} 复用到 {group}")
+        earlier = list(sections(previous, root, sources))
+        if digest == fingerprint(previous, format_sections(earlier, sources), root, project):
+            matched.append(previous)
+            for name, start, end in earlier:
+                covered.update((name, i) for i in range(start, end))
     header = f"[{group} {key}]"
-    return header + (" 未变" if seen == key else "\n" + body)
+    if seen == key:
+        return header + " 未变"
+    if covered:
+        body = format_sections(parts, sources, covered)
+        header += " 重叠章节沿用 " + ",".join(matched)
+    return header + "\n" + body
 
 
 def read_abilities(names, seen=(), *, root=ROOT, project=None):
@@ -119,7 +152,11 @@ def main():
     parser.add_argument("group", choices=[*GROUPS, "ability"])
     parser.add_argument("names", nargs="*", help="ability 后接 Skill 或专家目录名")
     parser.add_argument("--seen", action="append", default=[], help="同会话仍可见原文时传入上次的指纹")
+    parser.add_argument("--reuse", action="append", default=[], metavar="前组=指纹",
+                        help="只引用当前项目、同一会话仍可核对的前组正文")
     args = parser.parse_args()
+    if args.reuse and (args.group not in REUSE or args.seen):
+        parser.error("--reuse 仅用于跨阶段读取，不能与 --seen 混用")
     try:
         if args.group == "ability":
             if not args.names:
@@ -128,7 +165,7 @@ def main():
         else:
             if args.names or len(args.seen) > 1:
                 parser.error("常规规则组只接受单个 --seen 指纹")
-            print(read_group(args.group, next(iter(args.seen), None)))
+            print(read_group(args.group, next(iter(args.seen), None), reuse=args.reuse))
     except (OSError, ValueError) as exc:
         print(f"读取失败，请直接核对原文：{exc}", file=sys.stderr)
         return 1

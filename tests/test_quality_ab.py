@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from pathlib import Path
+from hashlib import sha256
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -104,4 +105,52 @@ class QualityComparisonTests(unittest.TestCase):
         for arm in ("a", "b"):
             self.assertEqual(len(report[arm]["errors"]), 3)
             self.assertEqual(report[arm]["totals"]["sources"], 3)
-        self.assertFalse(ab.needs_review(report))
+        self.assertEqual(report["new_varying_plan"], ["repeat", "submit"])
+        self.assertTrue(ab.needs_review(report))
+
+    def compare_pairs(self, a, b):
+        data = dict(zip(("a1", "a2", "b1", "b2"), a + b))
+        original = ab.read_json
+        with patch.object(ab, "read_json", side_effect=lambda path: data[path.stem] if path.stem in data else original(path)):
+            return ab.compare(Path("unused"), 2)
+
+    def test_new_instability_even_if_total_unchanged(self):
+        a, b = example(), example()
+        quality.by_id(a["workflow"])["architecture"]["experts"] = ["senior-developer"]
+        quality.by_id(b["workflow"])["repeat"]["checks"] = ["关联原任务", "核对实现"]
+        report = self.compare_pairs([example(), a], [example(), b])
+        self.assertEqual(report["a"]["identical_plans"], report["b"]["identical_plans"])
+        self.assertEqual(report["new_varying_plan"], ["repeat"])
+        self.assertFalse(any(report["new_failures"]))
+        self.assertTrue(ab.needs_review(report))
+
+    def test_new_pass_variation_despite_existing_failure(self):
+        wrong = example()
+        quality.by_id(wrong["workflow"])["typo"]["level"] = "L3"
+        report = self.compare_pairs([wrong, wrong], [wrong, example()])
+        self.assertEqual(report["new_varying_pass"], ["typo"])
+        self.assertTrue(ab.needs_review(report))
+
+    def test_stable_security_change_needs_review_without_penalty(self):
+        a, b = example(), example()
+        quality.by_id(a["workflow"])["message-context"]["skills"].append("security-review")
+        report = self.compare_pairs([a, a], [b, b])
+        self.assertEqual(report["sensitive_changes"], [["message-context"]] * 2)
+        self.assertEqual(report["b"]["always_pass"], 28)
+        self.assertTrue(ab.needs_review(report))
+        self.assertFalse(ab.needs_review(self.compare_pairs([a, a], [a, a])))
+
+    def test_frozen_p0_first_answers_and_flags(self):
+        folder = ab.FIXTURES / "p0"
+        frozen = ab.read_json(folder / "metrics.json")
+        answers = folder / "answers"
+        for name, row in frozen["sessions"].items():
+            self.assertEqual(sha256((answers / (name + ".json")).read_bytes()).hexdigest(), row["sha256"])
+            self.assertGreater(row["seconds"], 0)
+        report = ab.compare(answers, 3)
+        for name in ("new_failures", "new_varying_plan", "new_varying_pass", "sensitive_changes"):
+            self.assertEqual(report[name], frozen["comparison"][name])
+        for arm in ("a", "b"):
+            self.assertEqual(report[arm]["totals"], frozen["comparison"][arm]["totals"])
+            self.assertEqual(report[arm]["identical_plans"], frozen["comparison"][arm]["identical_plans"])
+        self.assertTrue(ab.needs_review(report))

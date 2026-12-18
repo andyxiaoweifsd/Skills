@@ -62,6 +62,43 @@ class RuleContextTests(unittest.TestCase):
             self.assertIn("新增限制", rules.read_group("entry", key, root=root, project=root))
             self.assertEqual(list(root.iterdir()), [source])
 
+    def test_forward_reuse_matches_only_covered_lines_and_keeps_steps(self):
+        review = rules.read_group("review")
+        key = review.split("]")[0].split()[-1]
+        compact = rules.read_group("engineering", reuse=["review=" + key])
+        self.assertNotIn("## 专项规则路由", compact)
+        self.assertIn("## 工程门禁流程", compact)
+        self.assertEqual(len(re.findall(r"^### [1-9]\. ", compact, re.M)), 9)
+        self.assertEqual(compact.split("]")[0], rules.read_group("engineering").split("]")[0])
+        self.assertIn("## 专项规则路由", rules.read_group("engineering", reuse=["review=stale"]))
+        self.assertIn("## 专项规则路由", rules.read_group("engineering", project=Path("other"), reuse=["review=" + key]))
+        with self.assertRaises(ValueError):
+            rules.read_group("review", reuse=["engineering=" + key])
+
+    def test_git_cross_stage_reuse_never_removes_new_gates(self):
+        keys = [g + "=" + rules.read_group(g).split("]")[0].split()[-1] for g in ("engineering", "evidence")]
+        git = rules.read_group("git", reuse=keys)
+        self.assertIn("提交请求触发协议", git)
+        self.assertIn("推送到远程分支", git)
+        self.assertNotIn("### 改前恢复点", git)
+        self.assertNotIn("## 交付证据只读检查", git)
+        self.assertIn("## 交付证据只读检查", rules.read_group("git", reuse=[keys[0]]))
+        self.assertIn("### 改前恢复点", rules.read_group("git", reuse=["engineering=stale"]))
+        run = subprocess.run([sys.executable, "-B", rules.__file__, "git", "--reuse", keys[0], "--reuse", keys[1]],
+                             check=True, capture_output=True, encoding="utf-8")
+        self.assertEqual(run.stdout.strip(), git)
+
+    def test_source_change_forces_reread_without_cross_project_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in (rules.ENTRY, rules.CORE, rules.FLOW, rules.TEMPLATE):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes((rules.ROOT / name).read_bytes())
+            key = rules.read_group("review", root=root).split("]")[0].split()[-1]
+            with (root / rules.ENTRY).open("a", encoding="utf-8") as fp:
+                fp.write("\n新限制")
+            self.assertIn("新限制", rules.read_group("engineering", root=root, reuse=["review=" + key]))
+
     def test_missing_and_duplicate_boundaries_fail_instead_of_reusing_content(self):
         with tempfile.TemporaryDirectory() as tmp:
             for count in (0, 2):
