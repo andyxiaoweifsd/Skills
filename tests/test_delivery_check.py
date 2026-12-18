@@ -48,13 +48,54 @@ class DeliveryCheckTests(unittest.TestCase):
 
     def point(self, command):
         subprocess.check_output([sys.executable, "-B", str(SCRIPTS / "task_restore_point.py"),
-                                 "--record", RECORD, command, "--", "scope.txt"], cwd=self.repo, env=self.env)
+                                 "--record", RECORD, "--flow", f"{RECORD} adopt steps mode1 confirm ready",
+                                 command, "--", "scope.txt"], cwd=self.repo, env=self.env)
 
     def check(self, *args):
         self.file.write_text(json.dumps(self.data, ensure_ascii=False), encoding="utf-8")
         return subprocess.run([sys.executable, "-B", str(SCRIPTS / "delivery_check.py"), "--repo", str(self.repo),
                                "--evidence", str(self.file), "--log", str(self.log), *args], cwd=self.root,
                               capture_output=True, encoding="utf-8", env=self.env)
+
+    def test_l4_missing_single_responsibility_blocks_json_archive(self):
+        self.data.update({
+            "任务分级": "L4 | 权限控制",
+            "评审要求": "业务逻辑 | 控制边界",
+            "交付审查": ["业务逻辑 | 通过 | 授权范围核对"],
+            "安全审查": "必审 | 通过 | 权限拒绝测试",
+            "安全检查要求": "S1 | 覆盖撤销授权",
+            "安全检查": ["S1 | 完成 | 0 | 旧授权失效"],
+            "高风险核查": ["授权 | 通过 | 范围已批准", "覆盖 | 通过 | 双向测试", "并发 | 不适用 | 纯函数",
+                       "实测 | 1 | 当前日志通过", "恢复 | 通过 | 隔离验证", "独立复核 | 通过 | 高级开发记录"],
+            "高风险范围": "X=access | 修改权限校验",
+            "高风险明细": [f"X/{key} | 通过 | 权限用例 {n} 已核实" for n, key in enumerate(
+                ("业务逻辑", "安全审查", "变更备份与回滚", "测试用例设计", "测试验证", "授权边界"))],
+        })
+        failed = self.check("--risk-items", "X=access")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("X/高级开发独立复核", failed.stdout + failed.stderr)
+        self.assertFalse(list(self.dest.glob("*")))
+        self.data["高风险明细"].append("X/高级开发独立复核 | 通过 | 授权变更独立核查 R1")
+        for args in ((), ("--risk-items", "X=access B=migration"), ("--risk-items", "X=payment")):
+            mismatch = self.check(*args)
+            self.assertNotEqual(mismatch.returncode, 0)
+            self.assertIn("原始清单", mismatch.stdout + mismatch.stderr)
+            self.assertFalse(list(self.dest.glob("*")))
+        self.data["高风险范围"] = "X=access,api-change | 权限与接口约定"
+        self.data["高风险明细"].append("X/接口契约审查 | 通过 | 双端映射一致")
+        self.data["评审要求"] = "业务逻辑,接口契约 | 双端鉴权"
+        self.data["交付审查"].append("接口契约 | 通过 | 接口一致性用例")
+        for field, index, invalid in (("交付审查", 1, "未审查"), ("交付审查", 1, "同上。"),
+                                      ("高风险明细", -2, "仅自审"), ("高风险明细", -1, "待补")):
+            saved = self.data[field][index]
+            self.data[field][index] = saved.rsplit(" | ", 1)[0] + " | " + invalid
+            rejected = self.check("--risk-items", "X=access,api-change")
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn(field, rejected.stdout + rejected.stderr)
+            self.assertFalse(list(self.dest.glob("*")))
+            self.data[field][index] = saved
+        done = self.check("--risk-items", "X=access,api-change")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_real_archive_independent_validation_and_no_git_mutation(self):
         before = self.git("status", "--porcelain"), self.git("rev-parse", "HEAD"), self.git("write-tree")

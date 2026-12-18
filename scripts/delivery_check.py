@@ -70,7 +70,7 @@ def render(data, candidate):
     return record, "\n".join(lines) + "\n"
 
 
-def archive(repo, evidence, logs, frontend=False, excluded=()):
+def archive(repo, evidence, logs, frontend=False, excluded=(), *, risk_items=None):
     if not logs or any(log.samefile(evidence) for log in logs):
         raise ValueError("须另附本次原始日志")
     inputs = flow.evidence_inputs([evidence, *logs])
@@ -101,7 +101,7 @@ def archive(repo, evidence, logs, frontend=False, excluded=()):
         for path, (_, desired) in indexes.plan(root, [record]).items():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text(desired, encoding="utf-8")
-        if flow.inspect(root, record, candidate, require_protection=True):
+        if flow.inspect(root, record, candidate, require_protection=True, risk_items=risk_items):
             raise ValueError("交付门禁未通过")
         if inputs != flow.evidence_inputs([evidence, *logs]):
             raise ValueError("核对期间证据或日志变化")
@@ -123,9 +123,13 @@ def main():
     parser.add_argument("--log", type=Path, action="append", required=True, help="非空原始日志，可多次指定")
     parser.add_argument("--require-frontend-review", action="store_true")
     parser.add_argument("--non-frontend-path", action="append", default=[])
+    parser.add_argument("--risk-items", action="append", help="第 4 步的原始 L4 清单")
     args = parser.parse_args()
+    if args.risk_items and len(args.risk_items) != 1:
+        parser.error("--risk-items 不可重复")
     try:
-        result = archive(args.repo, args.evidence, args.log, args.require_frontend_review, args.non_frontend_path)
+        result = archive(args.repo, args.evidence, args.log, args.require_frontend_review, args.non_frontend_path,
+                         risk_items=args.risk_items[0] if args.risk_items else None)
         print(f"交付校验归档 {result}")
         return 0
     except (OSError, ValueError) as error:

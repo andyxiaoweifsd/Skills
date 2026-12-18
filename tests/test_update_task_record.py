@@ -48,9 +48,10 @@ class RecordUpdateTests(unittest.TestCase):
     def snapshot(self):
         return {f: f.read_bytes() for f in self.root.rglob("*.md")}
 
-    def commit_plan(self, pending, key=None):
+    def commit_plan(self, pending, key=None, mode=1):
         with contextlib.redirect_stdout(io.StringIO()):
-            update.apply(self.root, ID, pending, key or update.fingerprint(self.root, ID, pending))
+            update.apply(self.root, ID, pending, key or update.fingerprint(self.root, ID, pending),
+                         facts=f"{ID} adopt steps mode{mode} confirm ready")
 
     def test_preview_targeted_write_history_indexes_and_repeat(self):
         changes = {"当前状态": "已完成", "产出摘要": "复验通过", "验证": "检查原始证据"}
@@ -123,7 +124,12 @@ class RecordUpdateTests(unittest.TestCase):
         dest.parent.mkdir(parents=True)
         self.source.rename(dest)
         pending = update.plan(self.root, ID, {"产出摘要": "公共记录摘要"})
-        self.commit_plan(pending)
+        before = self.snapshot()
+        for mode in (1, 3):
+            with self.assertRaisesRegex(ValueError, "记录方式不匹配"):
+                self.commit_plan(pending, mode=mode)
+            self.assertEqual(self.snapshot(), before)
+        self.commit_plan(pending, mode=2)
         after = dest.read_text(encoding="utf-8-sig")
         self.assertIn("- 产出摘要：公共记录摘要", after)
         self.assertIn("- 产出摘要：其他事项完整保留", after)

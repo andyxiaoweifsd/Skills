@@ -66,7 +66,14 @@ class TimeIndexTests(unittest.TestCase):
         return result.stdout
 
     def sync(self, *args, **options):
+        if "--check" not in args:
+            args += ("--flow", "@overview adopt steps mode1 confirm ready")
         return self.command("sync_time_index.py", *args, **options)
+
+    def test_missing_and_single_record_scope_cannot_rebuild(self):
+        self.command("sync_time_index.py", code=1)
+        self.command("sync_time_index.py", "--flow", f"{JAN} adopt steps mode1 confirm ready", code=1)
+        self.assertFalse(self.readme.exists())
 
     def test_missing_stale_and_idempotent(self):
         self.sync("--check", code=1)

@@ -127,7 +127,7 @@ def benchmark():
                 else:
                     args = (ab.ROOT / "scripts", "update_task_record", "--summary", "复核完成")
                     digest = command(*args).splitlines()[-1]
-                    command(*args, "--apply", digest)
+                    command(*args, "--apply", digest, "--flow", f"{record} adopt steps mode1 confirm ready")
                 elapsed = perf_counter() - start
                 if file.read_text(encoding="utf-8") != expected:
                     raise ValueError("增量更新结果不匹配")

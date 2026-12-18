@@ -200,17 +200,21 @@ def write_atomic(path, current, desired):
 
 def main():
     if __package__:
-        from . import check_task_flow as flow
+        from . import check_task_flow as flow, task_gate
     else:
         import check_task_flow as flow
+        import task_gate
     parser = argparse.ArgumentParser(description="根据月度索引生成 AI 任务时间总表。")
     flow.add_project_arguments(parser)
+    task_gate.add_flow(parser)
     parser.add_argument("--check", action="store_true", help="只读检查总表是否与月度索引一致")
     options = parser.parse_args()
     try:
         root = flow.records_path(flow.project_path(options.repo), options.records_root)
         path = root / flow.TIME / "README.md"
         print(f"时间总表：{path}")
+        if not options.check:
+            task_gate.require(options.flow, "@overview", "record")
         current = read_existing(path)
         desired = replace_overview(current, flow.read_time_indexes(root))
         if current == desired:

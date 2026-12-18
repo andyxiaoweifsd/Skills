@@ -41,13 +41,13 @@ FIELDS = {
 PLAN_WIDTHS = {"验收条件": 3, "子任务": 5, "阻塞问题": 3}
 PROTECTION_WIDTHS = {"恢复点": 2, "安全审查": 4, "安全检查要求": 3, "安全检查": 5}
 DELIVERY_WIDTHS = {
-    "任务分级": 2, "评审要求": 2, "高风险核查": 4,
+    "任务分级": 2, "评审要求": 2, "高风险核查": 4, "高风险范围": 3, "高风险明细": 4,
     "交付测试要求": 2, "交付审查": 4, "交付测试": 5, "交付缺陷": 3, "交付复验": 5, **PROTECTION_WIDTHS,
 }
 HIGH_RISK_ITEMS = {"授权", "覆盖", "并发", "实测", "恢复", "独立复核"}
-VERSIONED_ROWS = {"高风险核查", "交付审查", "交付测试", "交付复验", "安全审查", "安全检查要求", "安全检查"}
+VERSIONED_ROWS = {"高风险核查", "高风险范围", "高风险明细", "交付审查", "交付测试", "交付复验", "安全审查", "安全检查要求", "安全检查"}
 CANDIDATE_FIELD = "候选版本"
-SINGLE_ROWS = {"任务分级", "评审要求", "交付测试要求", "恢复点", "安全审查", "安全检查要求"}
+SINGLE_ROWS = {"高风险范围", "任务分级", "评审要求", "交付测试要求", "恢复点", "安全审查", "安全检查要求"}
 REVIEW_DIRECTIONS = ("设计", "业务逻辑", "接口契约", "数据一致性", "架构")
 PLACEHOLDERS = {
     "", "-", "无", "暂无", "待补充", "待确认", "待验证", "尚未验证",
@@ -524,7 +524,7 @@ def check_protection(record, candidate, rows, report, required):
     if not reviews:
         report(record, "缺少当前候选的安全审查适用依据和结论")
     for applicability, (line, (state, reason)) in reviews.items():
-        if high_risk and (applicability != "必审" or is_placeholder(reason)):
+        if high_risk and (applicability != "必审" or missing_risk_evidence(reason)):
             report(record, "L4 安全审查必须提供必审结论与具体依据", line)
         if applicability == "必审":
             if state != "通过":
@@ -535,14 +535,14 @@ def check_protection(record, candidate, rows, report, required):
             report(record, "安全审查适用状态无效，或存在安全缺陷却标记为不适用", line)
 
     for check_id, (line, (state, exit_code, detail)) in checks.items():
-        if high_risk and is_placeholder(detail):
+        if high_risk and missing_risk_evidence(detail):
             report(record, f"L4 安全检查 {check_id} 缺少实际检查结论", line)
         if state not in {"完成", "执行失败", "待验证"}:
             report(record, f"安全检查 {check_id} 的执行状态无效：{state}", line)
         elif state == "完成" and not re.fullmatch(r"\d+", exit_code):
             report(record, f"安全检查 {check_id} 缺少实际退出码", line)
     for check_ids, (line, (reason,)) in requirements.items():
-        if high_risk and is_placeholder(reason):
+        if high_risk and missing_risk_evidence(reason):
             report(record, "L4 安全检查要求缺少选用依据", line)
         if check_ids == "无":
             if high_risk:
@@ -557,6 +557,74 @@ def check_protection(record, candidate, rows, report, required):
                 report(record, f"必跑安全检查 {check_id} 在当前候选缺证或执行失败", line)
 
 
+def risk_text(value):
+    return " ".join(value.split()).strip(" 。.!！…`，,、；;：:？?*'\"“”")
+
+
+def missing_risk_evidence(value):
+    cleaned = risk_text(value)
+    return is_placeholder(cleaned) or cleaned in {
+        "通过", "同上", "已完成", "已检查", "已核实", "未复核", "未独立复核",
+        "待补", "待审查", "待复核", "仅自审", "自审", "仅自查", "自查", "无证据", "未授权", "未获授权", "未批准", "未确认",
+        "待测", "待执行", "待核实", "未核实", "尚未复核", "尚未审查", "未做", "跳过",
+        "未检查", "未完成", "未实测", "未恢复", "未备份", "不通过", "未审查",
+    }
+
+
+def check_risk_items(record, rows, report, risk_items=None):
+    """Every declared operation needs its own candidate-bound responsibilities."""
+    scopes, details = rows["高风险范围"], rows["高风险明细"]
+    if "L4" not in rows["任务分级"]:
+        if scopes or details or risk_items is not None:
+            report(record, "高风险逐项证据与非 L4 分级冲突")
+        return
+    if not risk_items:
+        report(record, 'L4 交付需从第 4 步独立传入原始清单，如 --risk-items "A=access,api-change B=migration"')
+    if not scopes:
+        report(record, "L4 缺少高风险范围，不能按汇总结果交付")
+        return
+    items, (line, (description,)) = next(iter(scopes.items()))
+    if missing_risk_evidence(description):
+        report(record, "高风险范围缺少操作说明", line)
+    try:
+        if __package__:
+            from . import risk_checklist
+        else:
+            import risk_checklist
+        plan = risk_checklist.requirements(items)
+        if risk_items:
+            risk_checklist.requirements(risk_items)
+
+            def canonical(raw):
+                # Both lists have been validated. Compare even effects with identical duties.
+                return {name: set(impacts.split(",")) for name, impacts in
+                        (token.split("=", 1) for token in raw.split())}
+
+            if canonical(risk_items) != canonical(items):
+                report(record, "高风险范围与原始清单不一致，核对操作编号和全部影响", line)
+        expected = risk_checklist.evidence_keys(plan)
+    except (ImportError, ValueError, KeyError) as exc:
+        report(record, f"高风险范围无法校验 {exc}", line)
+        return
+    if any("接口契约审查" in fields["Skill"] for fields in plan.values()):
+        directions = {name for group in rows["评审要求"] for name in re.split(r"\s*[,，]\s*", group)}
+        if "接口契约" not in directions or "接口契约" not in rows["交付审查"]:
+            report(record, "接口变更必须列入接口契约评审要求并提供同候选的交付审查", line)
+    for key in expected:
+        if key not in details:
+            report(record, f"L4 缺少高风险明细 {key}", line)
+    used = {}
+    for key, (position, (state, evidence)) in details.items():
+        if key not in expected:
+            report(record, f"未声明的高风险明细 {key}", position)
+            continue
+        if state != "通过" or missing_risk_evidence(evidence):
+            report(record, f"高风险明细 {key} 未通过或缺少具体依据", position)
+        prior = used.setdefault(risk_text(evidence), key)
+        if prior != key:
+            report(record, f"高风险明细 {key} 与 {prior} 重复使用同一说明，须逐项说明依据", position)
+
+
 def check_high_risk(record, rows, report):
     """Reuse candidate, protection, review and test gates. Require the remaining L4 evidence."""
     items = rows["高风险核查"]
@@ -564,9 +632,12 @@ def check_high_risk(record, rows, report):
         if items:
             report(record, "高风险核查与非 L4 分级冲突，请复核实际影响")
         return
-    for line, (detail,) in rows["恢复点"].values():
-        if is_placeholder(detail):
-            report(record, "L4 恢复点缺少覆盖依据", line)
+    # Check the underlying proof too. A complete per-operation row cannot
+    # compensate for a review or test that was never performed.
+    for field in ("恢复点", "交付审查", "交付测试", "交付复验", "交付测试要求", "评审要求"):
+        for key, (line, evidence) in rows[field].items():
+            if missing_risk_evidence(evidence[-1]):
+                report(record, f"L4 {field} {key} 缺少具体依据", line)
     if "业务逻辑" not in rows["交付审查"]:
         report(record, "L4 缺少当前候选的业务逻辑审查")
     for name in sorted(HIGH_RISK_ITEMS - items.keys()):
@@ -574,7 +645,7 @@ def check_high_risk(record, rows, report):
     for name, (line, (state, detail)) in items.items():
         if name not in HIGH_RISK_ITEMS:
             report(record, f"L4 高风险核查项目无效：{name}", line)
-        if is_placeholder(detail) or detail in {"无证据", "未复核", "未独立复核", "自查", "仅自查"}:
+        if missing_risk_evidence(detail):
             report(record, f"L4 高风险核查 {name} 缺少具体依据", line)
         if name == "实测":
             if not re.fullmatch(r"[1-9][0-9]*", state):
@@ -614,7 +685,7 @@ def check_reviews(record, candidate, rows, report):
             report(record, f"交付审查未通过：{reviewer}（{state}）", line)
 
 
-def check_delivery(root, record, candidate, report, require_protection=False):
+def check_delivery(root, record, candidate, report, require_protection=False, *, risk_items=None):
     archive_path = (root / record.path).resolve()
     if archive_path.is_relative_to(candidate.repository):
         if archive_path.relative_to(candidate.repository).as_posix() in candidate.paths:
@@ -667,6 +738,7 @@ def check_delivery(root, record, candidate, report, require_protection=False):
 
     check_protection(record, candidate, rows, report, require_protection)
     check_high_risk(record, rows, report)
+    check_risk_items(record, rows, report, risk_items)
     if not candidate.requires_frontend and FRONTEND_SKILL not in rows["交付审查"]:
         print(f"前端审查不适用：待交付范围未触发 {FRONTEND_SKILL}。")
     return rows
@@ -746,7 +818,7 @@ def read_sources(root):
     return sources
 
 
-def inspect(root, requested, candidate=None, require_protection=False, *, evidence=None):
+def inspect(root, requested, candidate=None, require_protection=False, *, evidence=None, risk_items=None):
     root = root.resolve()
     print(f"记录根目录：{root}")
     if not root.is_dir():
@@ -824,7 +896,7 @@ def inspect(root, requested, candidate=None, require_protection=False, *, eviden
             report(record, "同一源文件内记录 ID 重复")
         check_record(record, record_values(record), indexed_months[record.location], feature_keys, report)
         if candidate is not None:
-            rows = check_delivery(root, record, candidate, report, require_protection)
+            rows = check_delivery(root, record, candidate, report, require_protection, risk_items=risk_items)
             if evidence is not None:
                 evidence.append((record, rows))
 
@@ -883,7 +955,10 @@ def main():
     parser.add_argument("--evidence-context", help="交付时比对已核范围、命令、环境与依赖等非敏感标识")
     parser.add_argument("--evidence-file", action="append", type=Path, default=[], help="额外核对的日志或配置，可重复")
     parser.add_argument("--seen", help="同会话已核实的证据指纹，仅用于比对")
+    parser.add_argument("--risk-items", action="append", help="第 4 步核实的原始 L4 清单，交付时独立传入")
     options = parser.parse_args()
+    if options.risk_items and (len(options.risk_items) != 1 or not options.delivery):
+        parser.error("--risk-items 仅用于交付且不可重复")
     if options.delivery and not options.record:
         parser.error("--delivery 需要 --record")
     if options.candidate and options.record:
@@ -915,7 +990,8 @@ def main():
             return 0
         records_root = records_path(project, options.records_root)
         evidence = [] if options.evidence_context is not None else None
-        status = inspect(records_root, options.record, candidate, options.require_protection, evidence=evidence)
+        status = inspect(records_root, options.record, candidate, options.require_protection, evidence=evidence,
+                         risk_items=options.risk_items[0] if options.risk_items else None)
         if status == 0 and options.delivery:
             if evidence is not None:
                 (record, rows), = evidence

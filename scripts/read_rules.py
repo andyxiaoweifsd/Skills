@@ -258,12 +258,30 @@ def main():
     parser.add_argument("--impact", action="append", choices=[*L4_EFFECTS, *L4_EXTRA], default=[],
                         help="已核实的高风险影响，可重复指定。匹配必选能力和独立复核角色，仅返回说明")
     parser.add_argument("--status", action="store_true", help="同时核对实时 Git 状态")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--page", metavar="first或上页标识", help="按页读完整正文，保留其余参数续读")
+    mode.add_argument("--check-pages", nargs="+", metavar="页尾标识", help="按顺序核对所有页尾标识")
+    parser.add_argument("--page-size", type=int, help="每页正文字数，默认 2100")
     args = parser.parse_args()
+    paging = args.page is not None or args.check_pages is not None
+    if args.page_size is not None and not paging:
+        parser.error("--page-size 仅用于分页或核对")
+    if paging and (args.seen or args.reuse):
+        parser.error("分页时请用完整原文，不与 --seen 或 --reuse 混用")
     if args.reuse and (args.group not in REUSE or args.seen):
         parser.error("--reuse 仅用于跨阶段读取，不能与 --seen 混用")
     try:
-        print(bundle(args.group, extra=args.extra, names=args.names, seen=args.seen, reuse=args.reuse,
-                     reads=args.read, status=args.status, impacts=args.impact, session=os.getenv("CODEX_THREAD_ID")))
+        output = bundle(args.group, extra=args.extra, names=args.names, seen=args.seen, reuse=args.reuse,
+                        reads=args.read, status=args.status, impacts=args.impact, session=os.getenv("CODEX_THREAD_ID"))
+        if paging:
+            if __package__:
+                from . import read_pages
+            else:
+                import read_pages
+            limit = read_pages.DEFAULT_LIMIT if args.page_size is None else args.page_size
+            pages = read_pages.Pages([(args.group, output)], limit)
+            output = pages.check(args.check_pages) if args.check_pages else pages.render(args.page)
+        print(output)
     except (OSError, ValueError, ImportError, subprocess.CalledProcessError) as exc:
         print(f"读取失败，请直接核对原文：{exc}", file=sys.stderr)
         return 1

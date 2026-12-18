@@ -7,10 +7,19 @@ import os
 import re
 import stat
 import subprocess
+import sys
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
+if __package__:
+    from . import task_gate
+else:
+    import task_gate
 
 WINDOWS = os.name == "nt"
 if WINDOWS:
@@ -409,7 +418,8 @@ def rollback(point, repository, manifest, apply):
 def main():
     parser = argparse.ArgumentParser(description="建立任务恢复点或按路径回滚工作区")
     parser.add_argument("--repo", type=Path, default=Path.cwd(), help="项目 Git 仓库")
-    parser.add_argument("--record", required=True, help="任务记录 ID")
+    parser.add_argument("--record", action=task_gate.UniqueValue, required=True, help="任务记录 ID")
+    task_gate.add_flow(parser)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("create", "record-write", "check-coverage", "verify"):
         command = commands.add_parser(name)
@@ -426,6 +436,10 @@ def main():
         repository = Path(git_text(options.repo, "rev-parse", "--show-toplevel")).resolve()
         git_dir = Path(git_text(repository, "rev-parse", "--absolute-git-dir")).resolve()
         point = git_dir / "task-restore-points" / options.record
+        if options.command in ("create", "record-write"):
+            task_gate.require(options.flow, options.record, "protect" if options.command == "create" else "code")
+        elif options.command == "rollback" and options.apply:
+            task_gate.require(options.flow, options.record, "rollback")
         if options.command == "create":
             point.mkdir(mode=0o700, parents=True, exist_ok=True)
             with point_lock(point):

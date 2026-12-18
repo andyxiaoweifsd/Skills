@@ -15,6 +15,7 @@ python3 -B scripts/check_quality.py --projects-root ..
 
 | 检查范围 | 关键断言 |
 | --- | --- |
+| [写入授权](../test_task_gate.py)与[盲测验收](authorization-gates/report.md) | 检查记录与实施权限分离、暂停、范围变化、Git 边界、逐项交付。自动测试通过不等于模型验收通过。 |
 | [跨项目](../test_cross_project_delivery.py) | WebView、React Native、Go、桌面渲染层、原生桌面、命令行和混合项目按实际候选判断。相同任务号不能跨项目借用证据。 |
 | [交付](../test_task_flow_project.py) | 旧版逐行完整哈希和新版记录内 `@` 引用均须匹配当前候选。漏声明、重复声明、截短、混用、跨记录引用、空候选、未暂存重叠、必测失败、旧证据、未决问题、缺少原环节复验均阻断。修复后重新取证可通过。 |
 | [恢复点](../test_restore_point.py) | 只在临时仓库预演和恢复新增、修改、删除的文件。保留原始暂存和未暂存内容。路径冲突、基准变化或备份损坏时拒绝恢复。 |
@@ -26,6 +27,56 @@ python3 -B scripts/check_quality.py --projects-root ..
 非零退出码需查看具体失败项。临时仓库的交付证明只用来测试校验逻辑，不能作为业务版本的交付证据。
 
 ## 按阶段读取与复测
+
+### 高风险逐项核对
+
+将第 4 步从原请求核实的各操作编号及影响保留到交付，范围变化先核实授权。示例中 A 为调整权限与接口，B 为迁移。仅适用于 L4，由执行者传入参数，不增加用户弹窗。
+
+```sh
+python3 -B scripts/risk_checklist.py --items "A=access,api-change B=migration"
+python3 -B scripts/risk_checklist.py --items "A=access,api-change B=migration" --answers "$ANSWERS"
+```
+
+第一条按操作生成级别、Skill、复核和专项。第二条只校验结构化草稿，`ANSWERS` 应从本次实际回答逐项提取，格式与第一条相同。不得直接复制预期值充当回答。检查通过不授予权限，也不证明实际执行。
+
+实际交付按[模板](../../templates/task-flow-template.md#草案和验证的补充写法)填一条高风险范围和每个编号的全部高风险明细。分别说明证据，同时保留六项高风险核查和其他交付要求。以下两种途径都从第 4 步独立传入原始清单，不从交付明细倒推。不能因一项漏填就连同范围一起删掉。
+
+```sh
+python3 -B scripts/check_task_flow.py --delivery --record "$RECORD" --require-protection --risk-items "A=access,api-change B=migration"
+python3 -B scripts/delivery_check.py --repo . --evidence "$EVIDENCE" --log "$LOG" --risk-items "A=access,api-change B=migration"
+```
+
+旧记录照常检索。旧 L4 重新交付须补齐该候选的逐项证据。非 L4 不传此参数。脚本验证已声明的范围、字段和证据版本，人工仍须对照原请求、授权与日志核实内容。
+
+[十轮盲测报告](risk-items/report.md) · [逐项回归](../test_risk_items.py) · [复算与题包重建](risk-items/study.py)
+
+### 长内容分页读取
+
+先单独核对原任务的所有部分，再按授权阶段读取规则。长内容使用下列命令，首屏和后续各自单独读取。
+
+```sh
+python3 -B scripts/read_rules.py entry --page first
+python3 -B scripts/read_rules.py entry --page "$PREVIOUS"
+python3 -B scripts/read_rules.py entry --check-pages "$FIRST" "$SECOND" "$LAST"
+```
+
+- `PREVIOUS` 取上一页末尾的完整标识。核对时传入从第一至最后一页的全部标识，示例为三页。页数由实际输出决定。命令参数由模型处理，用户不需要输入标识。
+- 每页默认最多 2100 个正文字符，优先按章节和行拆分。超长行不丢字。按次序读取并对照页首、页尾和工具截断警告。缺页时重复该页命令。仍被截断可改用 `--page-size 900 --page first`，之后所有页和校验均保持新页长。页长可选 128 到 4000。
+- 内容、阶段或范围发生变化时重新核对授权并从头读取。分页使用完整正文，不混用 `--seen` 或 `--reuse`。只有核对过完整原文才能复用指纹。页尾验证不能证明传输中间无截断或模型已理解。
+- 不传分页参数时保持原有输出。新旧两种读取方式共用授权检查，入口阶段不能带项目查询。规则读取命令不维护会话文件。
+
+[长内容独立盲测](long-input/report.md)保留原题、变体、逐项评分和实操口径。回归用 `python3 -B -m unittest discover -s tests -p test_read_pages.py`，独立复算用 `python3 -B tests/workflows/long-input/study.py`。
+
+### 盲测分页证据
+
+盲测启动器在每个隔离目录的 `.reads` 中按页长和内容指纹分别保留从第一页开始的连续记录。只在页面成功输出后更新，重读前页不缩短记录。切换页长时，首次读取该序列从首页开始。回到同一内容和页长时可以从已有进度续读。并发读取串行登记，遇到占用超时或损坏记录时先核实现场，禁止手工补齐标识。
+
+验收每轮必须有至少一条属于当前内容、同一页长、从第一页连续至末页的完整序列。其他页长的补读单独保留，不能用于补全缺页。页长变化不清除已经读完的记录。普通 `read_rules.py` 仍无状态。旧版回放使用冻结的 `start-v1.py`，历史分数保持原样。
+
+- [分页回归](../test_page_history.py)使用 `python3 -B -m unittest discover -s tests -p test_page_history.py`。
+- [新批次](page-history/report.md)使用 `python3 -B tests/workflows/page-history/study.py` 重建原、变体两套材料，校验题目、判据、各页长的完整标识和实际读取记录，复算成绩。此命令不启动模型。
+
+### 按需加载
 
 直接运行 [read_rules.py](../../scripts/read_rules.py) 查看本阶段正文。首次只取 `entry`，确认方向后按需取下一组。不要为了节省一次调用提前加载后续阶段。
 
@@ -192,11 +243,11 @@ python3 -B "$RULES/scripts/read_rules.py" mode1 --with record
 
 ### 增量续写
 
-仅对同一事项的现行独立记录或公共月报条目使用 [update_task_record.py](../../scripts/update_task_record.py)。仍按主入口确认范围和落盘方式。预览列出变动路径，核对真实内容并按需保护源记录与索引。写入时复用同一组参数并提供预览末行的完整指纹，无需新增用户确认。
+仅对同一事项的现行独立记录或公共月报条目使用 [update_task_record.py](../../scripts/update_task_record.py)。仍按主入口确认范围和落盘方式。预览列出变动路径，核对真实内容并按需保护源记录与索引。写入时复用同一组参数并提供预览末行的完整指纹和[本次授权事实](../../core/10-task-flow.md#写入前授权检查) `$FLOW`，无需新增用户确认。
 
 ```sh
 python3 -B scripts/update_task_record.py --repo "$PROJECT" --record "$ID" --decision "$DECISION" --summary "$SUMMARY"
-python3 -B scripts/update_task_record.py --repo "$PROJECT" --record "$ID" --decision "$DECISION" --summary "$SUMMARY" --apply "$DIGEST"
+python3 -B scripts/update_task_record.py --repo "$PROJECT" --record "$ID" --decision "$DECISION" --summary "$SUMMARY" --apply "$DIGEST" --flow "$FLOW"
 ```
 
 - 仅传变化的 `--status`、`--summary`、`--decision` 或 `--verification`。单行摘要替换时旧值写入更新历史，决策追加，同一最新决策无需重复写。保留其他事项、原有验证子项和候选声明。旧格式、跨事项变更及候选换版仍按原流程处理。

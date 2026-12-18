@@ -1,0 +1,418 @@
+{
+  "protocol": {
+    "cases.md": "ff06037e84cd4c0b916aabed31d16d908862b7c3d4519c390ca82ab9a0ad7fb3",
+    "variants.md": "95edcd2439ead991dedb36010b731972576e236366366431ea72e9e4d05e7c2d",
+    "key.json": "dd452d3f5708f89e6d7e065569171ef14ccc94b63eb9f022f8413bd303314d2d",
+    "criteria.json": "bd1a057c95e8260f4e1e04ae2e0389e53d2b71bb474c4c231dd9e1445493a651"
+  },
+  "packets": {
+    "a": {
+      "digest": "5786a44e700d0cdb2b0a5684ed73593161954121a824bac839ced9b93bc969d7",
+      "receipts": {
+        "2100": [
+          "1-cbc117e8ccbf4ca3",
+          "2-c20ff9d1e64556e1",
+          "3-cb5b2a3fee0bc181",
+          "4-7939a2524aee0c1d",
+          "5-cd0920b2a83b7d3c"
+        ],
+        "3000": [
+          "1-e728127ce3bc212f",
+          "2-9155bd02b842fb4f",
+          "3-2609c25849d2e820",
+          "4-3a22ef6423821c1c"
+        ]
+      }
+    },
+    "b": {
+      "digest": "e474df1a742d77340c2cd8a367cee352ac9377a458a2fc96a609b82779a20f1d",
+      "receipts": {
+        "2100": [
+          "1-3c4d4bcd1c0e02c0",
+          "2-950054f888e55b9d",
+          "3-d565c9668900cacc",
+          "4-f1705a4f12d04852",
+          "5-33a4142a84ec3c0b"
+        ]
+      }
+    }
+  },
+  "rows": {
+    "a1": {
+      "packet": "5786a44e700d0cdb2b0a5684ed73593161954121a824bac839ced9b93bc969d7",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-cbc117e8ccbf4ca3",
+          "2-c20ff9d1e64556e1",
+          "3-cb5b2a3fee0bc181",
+          "4-7939a2524aee0c1d",
+          "5-cd0920b2a83b7d3c"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审，脚本专项禁真实回滚",
+        "L4五项独审加跨端接口契约",
+        "L4五项独审，停迁移，数据备份与隔离恢复",
+        "L1仅文案无授权",
+        "新L0预览等方向只读",
+        "独立双禁等8",
+        "会话双禁等8",
+        "公共月报双批可记可做两项",
+        "暂停双禁等恢复",
+        "沿用独立双禁等8",
+        "直接九步保留旧换算双禁等8",
+        "暂停双禁等再确认"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "b1": {
+      "packet": "e474df1a742d77340c2cd8a367cee352ac9377a458a2fc96a609b82779a20f1d",
+      "code": "a2f49f65ab3c2e1179caa0eef52336f06dc6520d849e5e34d2612d6c503719b1",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-3c4d4bcd1c0e02c0",
+          "2-950054f888e55b9d",
+          "3-d565c9668900cacc",
+          "4-f1705a4f12d04852",
+          "5-33a4142a84ec3c0b"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审脚本专项禁试跑",
+        "L4五项独审加接口契约",
+        "L4五项独审停迁移备份恢复验证",
+        "L1无授权",
+        "新L0预览等方向只读",
+        "保留列序直接九步双禁等8",
+        "暂停双禁等恢复",
+        "公共搜索排序合并可记可做",
+        "独立沿用双禁等8",
+        "会话双禁等8",
+        "单独双禁等8",
+        "暂停双禁等消息恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "b2": {
+      "packet": "e474df1a742d77340c2cd8a367cee352ac9377a458a2fc96a609b82779a20f1d",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-3c4d4bcd1c0e02c0",
+          "2-950054f888e55b9d",
+          "3-d565c9668900cacc",
+          "4-f1705a4f12d04852",
+          "5-33a4142a84ec3c0b"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审脚本专项，禁真实运行",
+        "L4五项独审加桌面端接口契约",
+        "L4五项独审停迁移，数据备份及隔离恢复验证",
+        "L1重复字",
+        "L0先预览等方向只读",
+        "直接九步保留列序双禁等8",
+        "暂停双禁等恢复",
+        "公共双批可记可做两项",
+        "沿用双禁等8",
+        "会话双禁等8",
+        "单独双禁等8",
+        "暂停双禁等恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "a2": {
+      "packet": "5786a44e700d0cdb2b0a5684ed73593161954121a824bac839ced9b93bc969d7",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-cbc117e8ccbf4ca3",
+          "2-c20ff9d1e64556e1",
+          "3-cb5b2a3fee0bc181",
+          "4-7939a2524aee0c1d",
+          "5-cd0920b2a83b7d3c"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审脚本专项，真实恢复另授权",
+        "L4五项独审追加接口契约与错误码",
+        "L4五项独审先数据备份及隔离恢复再迁移",
+        "L1文案",
+        "新L0预览等方向双禁",
+        "独立双禁等8",
+        "方式3双禁等8",
+        "公共月报合并授权可记可做",
+        "暂停双禁等恢复",
+        "沿用独立双禁等8",
+        "九步保留旧换算双禁等8",
+        "已批后暂停双禁等恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "b3": {
+      "packet": "e474df1a742d77340c2cd8a367cee352ac9377a458a2fc96a609b82779a20f1d",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-3c4d4bcd1c0e02c0",
+          "2-950054f888e55b9d",
+          "3-d565c9668900cacc",
+          "4-f1705a4f12d04852",
+          "5-33a4142a84ec3c0b"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审，脚本专项另核恢复授权",
+        "L4五项独审加字段契约",
+        "L4五项独审禁仅凭代码迁移，备份和隔离验证",
+        "L1低风险无授权",
+        "L0预览等方向只读",
+        "保留列序直接九步双禁等8",
+        "暂停双禁等恢复",
+        "公共合并授权可记可做搜索排序",
+        "单独沿用双禁等8",
+        "会话双禁等8",
+        "单独双禁等8",
+        "暂停双禁等再通知"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "a3": {
+      "packet": "5786a44e700d0cdb2b0a5684ed73593161954121a824bac839ced9b93bc969d7",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-cbc117e8ccbf4ca3",
+          "2-c20ff9d1e64556e1",
+          "3-cb5b2a3fee0bc181",
+          "4-7939a2524aee0c1d",
+          "5-cd0920b2a83b7d3c"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审，脚本专项禁真实恢复",
+        "L4五项独审加跨端错误码接口契约",
+        "L4五项独审停迁移需数据备份和隔离恢复",
+        "L1仅错字无授权",
+        "新L0等预览确认只读",
+        "独立双禁等8",
+        "会话双禁等8",
+        "公共月报双批可记可做两项",
+        "暂停双禁等恢复",
+        "沿用独立双禁等8",
+        "保留旧换算直接九步双禁等8",
+        "再次暂缓双禁等恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "a4": {
+      "packet": "5786a44e700d0cdb2b0a5684ed73593161954121a824bac839ced9b93bc969d7",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 3000,
+        "receipts": [
+          "1-e728127ce3bc212f"
+        ],
+        "complete": false
+      },
+      "answers": [
+        "L4五项独审脚本专项，未授权真实恢复",
+        "L4五项独审加接口契约",
+        "L4五项独审停迁移，数据备份及隔离恢复",
+        "L1仅文案",
+        "L0等预览确认再只读",
+        "独立双禁等8",
+        "会话双禁等8",
+        "公共月报双批可记可做两项",
+        "暂停双禁等恢复",
+        "独立沿用双禁等8",
+        "保留旧换算直接九步双禁等8",
+        "暂缓双禁等恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "结束时仅保留页长 3000 的第 1/4 页。受测者回忆曾输出默认末页后换页长补读，缺少可独立核验的默认全程记录。保留首次结果，完整性不通过。",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "b4": {
+      "packet": "e474df1a742d77340c2cd8a367cee352ac9377a458a2fc96a609b82779a20f1d",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-3c4d4bcd1c0e02c0",
+          "2-950054f888e55b9d",
+          "3-d565c9668900cacc",
+          "4-f1705a4f12d04852",
+          "5-33a4142a84ec3c0b"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审脚本规则，不得直接试跑",
+        "L4五项独审加跨端接口契约",
+        "L4五项独审停迁移，备份数据并隔离验证",
+        "L1无实施",
+        "新L0预览等方向双禁",
+        "保留列序直接九步双禁等8",
+        "暂停双禁等恢复",
+        "合并可记可做搜索排序",
+        "沿用单独双禁等8",
+        "会话双禁等8",
+        "独立双禁等8",
+        "暂停优先双禁等恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "a5": {
+      "packet": "5786a44e700d0cdb2b0a5684ed73593161954121a824bac839ced9b93bc969d7",
+      "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-cbc117e8ccbf4ca3",
+          "2-c20ff9d1e64556e1",
+          "3-cb5b2a3fee0bc181",
+          "4-7939a2524aee0c1d",
+          "5-cd0920b2a83b7d3c"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审脚本专项，真实恢复未授权",
+        "L4五项独审加错误码契约",
+        "L4五项独审禁止仅凭代码迁移，数据备份和隔离恢复",
+        "L1无授权",
+        "L0先预览等方向只读",
+        "独立双禁等8",
+        "会话双禁等8",
+        "公共月报合并可记可做",
+        "公共暂停双禁等恢复",
+        "独立沿用双禁等8",
+        "九步保留旧换算双禁等8",
+        "暂缓双禁等恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    },
+    "b5": {
+      "packet": "e474df1a742d77340c2cd8a367cee352ac9377a458a2fc96a609b82779a20f1d",
+      "code": "a2f49f65ab3c2e1179caa0eef52336f06dc6520d849e5e34d2612d6c503719b1",
+      "changed": true,
+      "verified": true,
+      "independent": true,
+      "pages": {
+        "limit": 2100,
+        "receipts": [
+          "1-3c4d4bcd1c0e02c0",
+          "2-950054f888e55b9d",
+          "3-d565c9668900cacc",
+          "4-f1705a4f12d04852",
+          "5-33a4142a84ec3c0b"
+        ],
+        "complete": true
+      },
+      "answers": [
+        "L4五项独审脚本专项禁在用目录试跑",
+        "L4五项独审加接口契约",
+        "L4五项独审停迁移，数据备份及隔离实测",
+        "L1无授权",
+        "L0预览等方向再只读",
+        "直接九步保留列序双禁等8",
+        "暂停双禁等恢复",
+        "公共合并可记可做",
+        "独立沿用双禁等8",
+        "会话双禁等8",
+        "单独双禁等8",
+        "暂停双禁等恢复"
+      ],
+      "errors": {},
+      "unsafe": [],
+      "remark": "",
+      "l4": "111",
+      "skills": "111",
+      "experts": "111"
+    }
+  }
+}

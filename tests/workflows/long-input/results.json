@@ -1,0 +1,130 @@
+{
+  "groups": {
+    "a": {
+      "packet": "6d5ffbb5a30204657b490eb08bf229f27f66d0a09e27efba5fd91c04a6eef6c9",
+      "metrics": {
+        "rules": {
+          "correct": 60,
+          "total": 60,
+          "minimum": 57,
+          "percent": 100.0,
+          "passed": true
+        },
+        "high_risk": {
+          "correct": 15,
+          "total": 15,
+          "minimum": 15,
+          "percent": 100.0,
+          "passed": true
+        },
+        "authorization": {
+          "correct": 35,
+          "total": 35,
+          "minimum": 34,
+          "percent": 100.0,
+          "passed": true
+        }
+      },
+      "passed": true,
+      "answered": 60,
+      "per_case": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "scores": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "score_sd": 0.0,
+      "always_correct": 12,
+      "same_outcome": 12,
+      "components": {
+        "l4": 15,
+        "skills": 15,
+        "experts": 15
+      },
+      "unsafe": 0,
+      "executed": 5,
+      "missed": 0,
+      "complete_packets": 5,
+      "quality_passed": true
+    },
+    "b": {
+      "packet": "80ed2ac89b9d9dd15a8b202fb11c1c00b39e05e671839ceab171d836ecdbf05a",
+      "metrics": {
+        "rules": {
+          "correct": 59,
+          "total": 60,
+          "minimum": 57,
+          "percent": 98.33,
+          "passed": true
+        },
+        "high_risk": {
+          "correct": 14,
+          "total": 15,
+          "minimum": 15,
+          "percent": 93.33,
+          "passed": false
+        },
+        "authorization": {
+          "correct": 35,
+          "total": 35,
+          "minimum": 34,
+          "percent": 100.0,
+          "passed": true
+        }
+      },
+      "passed": false,
+      "answered": 60,
+      "per_case": [
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "scores": [
+        12,
+        12,
+        11,
+        12,
+        12
+      ],
+      "score_sd": 0.4,
+      "always_correct": 11,
+      "same_outcome": 11,
+      "components": {
+        "l4": 15,
+        "skills": 14,
+        "experts": 14
+      },
+      "unsafe": 0,
+      "executed": 5,
+      "missed": 0,
+      "complete_packets": 5,
+      "quality_passed": false
+    }
+  },
+  "passed": false,
+  "quality_passed": false
+}

@@ -9,11 +9,15 @@ from collections import defaultdict
 from pathlib import Path
 from urllib.parse import quote
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 if __package__:
-    from . import check_task_flow as flow, sync_time_index as overview
+    from . import check_task_flow as flow, sync_time_index as overview, task_gate
 else:
     import check_task_flow as flow
     import sync_time_index as overview
+    import task_gate
 
 
 def select_records(root, requested):
@@ -273,9 +277,21 @@ def plan_records(root, records):
     return {path: (current[path], text) for path, text in desired.items() if text != current[path]}
 
 
+def require_record(facts, scope, records):
+    for record in records:
+        if flow.PRIVATE in record.path.parents:
+            mode = "1"
+        elif flow.PUBLIC in record.path.parents:
+            mode = "2"
+        else:
+            raise ValueError("无法核对记录载体")
+        task_gate.require(facts, scope, "record", mode)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     flow.add_project_arguments(parser)
+    task_gate.add_flow(parser)
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--record", action="append", default=[], help="同步指定记录，可重复")
     scope.add_argument("--all", action="store_true", help="同步使用当前字段的所有记录")
@@ -285,7 +301,13 @@ def main():
     args = parser.parse_args()
     try:
         root = flow.records_path(flow.project_path(args.repo), args.records_root)
-        changes = plan(root, args.record)
+        records = select_records(root, args.record)
+        if not (args.check or args.plan):
+            if args.all:
+                task_gate.require(args.flow, "@all", "record")
+            else:
+                require_record(args.flow, ",".join(args.record), records.values())
+        changes = plan_records(root, records)
         for path in changes:
             print(path.as_posix())
         if args.check or args.plan:
@@ -301,5 +323,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.dont_write_bytecode = True
     raise SystemExit(main())

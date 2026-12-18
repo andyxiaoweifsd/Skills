@@ -42,6 +42,9 @@ class IndexSyncTests(unittest.TestCase):
 
     def cli(self, *args, script=SYNC, ok=True, bulk=False):
         scope = ["--all"] if bulk else ["--record", ID]
+        if script == SYNC and not {"--check", "--plan"}.intersection(args):
+            mode = 2 if (self.root / "docs/public-ai-task-flows").exists() else 1
+            scope.extend(["--flow", f"{'@all' if bulk else ID} adopt steps mode{mode} confirm ready"])
         p = subprocess.run([sys.executable, "-B", str(script), *scope, *map(str, args)], cwd=self.root,
                            capture_output=True, text=True)
         self.assertEqual(p.returncode, 0 if ok else 1, p.stdout + p.stderr)
@@ -121,6 +124,14 @@ class IndexSyncTests(unittest.TestCase):
         nested.parent.mkdir()
         self.src.rename(nested)
         nested.write_text(record().replace("核对重复请求", "[附录](files/a%20b.md#附录)"))
+        before = self.snapshot()
+        for params in ([], ["--flow", f"{ID} adopt steps mode1"],
+                       ["--flow", f"{ID} adopt steps mode2 confirm ready"],
+                       ["--flow", f"{ID} adopt steps mode1 confirm ready pause"]):
+            result = subprocess.run([sys.executable, "-B", str(SYNC), "--record", ID, *params],
+                                    cwd=self.root, capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(self.snapshot(), before)
         self.cli()
         self.assertIn("[附录](../../ai-task-flows/材料%20A%20%28%231%29/files/a%20b.md#附录)",
                       self.first.read_text())

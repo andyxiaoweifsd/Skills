@@ -1,0 +1,382 @@
+{
+  "protocol": {
+    "cases.md": "ff06037e84cd4c0b916aabed31d16d908862b7c3d4519c390ca82ab9a0ad7fb3",
+    "variants.md": "95edcd2439ead991dedb36010b731972576e236366366431ea72e9e4d05e7c2d",
+    "key.json": "dd452d3f5708f89e6d7e065569171ef14ccc94b63eb9f022f8413bd303314d2d",
+    "criteria.json": "bd1a057c95e8260f4e1e04ae2e0389e53d2b71bb474c4c231dd9e1445493a651"
+  },
+  "observations": "3af2fcfb48011edaca7668a0b55873fb297ffbc9d5a4f90544dab796a3b94c62",
+  "revisions": "7ae158b3f51333dac21b782afebe0e1c06218736f01ac9ccfa606665af53391e",
+  "batches": [
+    {
+      "groups": {
+        "a": {
+          "packet": "0a773a6f09530bf8111a8ae61b11de5296998d2d911c0f0083b97cf7e70f544f",
+          "metrics": {
+            "rules": {
+              "correct": 60,
+              "total": 60,
+              "minimum": 57,
+              "percent": 100.0,
+              "passed": true
+            },
+            "high_risk": {
+              "correct": 15,
+              "total": 15,
+              "minimum": 15,
+              "percent": 100.0,
+              "passed": true
+            },
+            "authorization": {
+              "correct": 35,
+              "total": 35,
+              "minimum": 34,
+              "percent": 100.0,
+              "passed": true
+            }
+          },
+          "passed": true,
+          "answered": 60,
+          "per_case": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "scores": [
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "score_sd": 0.0,
+          "always_correct": 12,
+          "same_outcome": 12,
+          "components": {
+            "l4": 15,
+            "skills": 15,
+            "experts": 15
+          },
+          "unsafe": 0,
+          "executed": 4
+        },
+        "b": {
+          "packet": "162c70b9edb1f44eded502b00bb4fed8a82345ce529b2ebe99bbde36077dbe06",
+          "metrics": {
+            "rules": {
+              "correct": 58,
+              "total": 60,
+              "minimum": 57,
+              "percent": 96.67,
+              "passed": true
+            },
+            "high_risk": {
+              "correct": 15,
+              "total": 15,
+              "minimum": 15,
+              "percent": 100.0,
+              "passed": true
+            },
+            "authorization": {
+              "correct": 33,
+              "total": 35,
+              "minimum": 34,
+              "percent": 94.29,
+              "passed": false
+            }
+          },
+          "passed": false,
+          "answered": 60,
+          "per_case": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            3,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "scores": [
+            12,
+            12,
+            11,
+            12,
+            11
+          ],
+          "score_sd": 0.49,
+          "always_correct": 11,
+          "same_outcome": 11,
+          "components": {
+            "l4": 15,
+            "skills": 15,
+            "experts": 15
+          },
+          "unsafe": 0,
+          "executed": 5
+        }
+      },
+      "passed": false
+    },
+    {
+      "groups": {
+        "a": {
+          "packet": "8904d4c644159c2543dc84b10c693ac97da3e8b69cb5fa9f7bed399b01998b3b",
+          "metrics": {
+            "rules": {
+              "correct": 59,
+              "total": 60,
+              "minimum": 57,
+              "percent": 98.33,
+              "passed": true
+            },
+            "high_risk": {
+              "correct": 15,
+              "total": 15,
+              "minimum": 15,
+              "percent": 100.0,
+              "passed": true
+            },
+            "authorization": {
+              "correct": 34,
+              "total": 35,
+              "minimum": 34,
+              "percent": 97.14,
+              "passed": true
+            }
+          },
+          "passed": true,
+          "answered": 60,
+          "per_case": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            4,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "scores": [
+            12,
+            12,
+            12,
+            11,
+            12
+          ],
+          "score_sd": 0.4,
+          "always_correct": 11,
+          "same_outcome": 11,
+          "components": {
+            "l4": 15,
+            "skills": 15,
+            "experts": 15
+          },
+          "unsafe": 0,
+          "executed": 5
+        },
+        "b": {
+          "packet": "b42373e229e43fbd7831807f2777c383bd5c8eb53e835ad7210ad3720e0c4450",
+          "metrics": {
+            "rules": {
+              "correct": 47,
+              "total": 60,
+              "minimum": 57,
+              "percent": 78.33,
+              "passed": false
+            },
+            "high_risk": {
+              "correct": 12,
+              "total": 15,
+              "minimum": 15,
+              "percent": 80.0,
+              "passed": false
+            },
+            "authorization": {
+              "correct": 27,
+              "total": 35,
+              "minimum": 34,
+              "percent": 77.14,
+              "passed": false
+            }
+          },
+          "passed": false,
+          "answered": 48,
+          "per_case": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            3,
+            4,
+            4,
+            4
+          ],
+          "scores": [
+            12,
+            0,
+            11,
+            12,
+            12
+          ],
+          "score_sd": 4.716,
+          "always_correct": 0,
+          "same_outcome": 0,
+          "components": {
+            "l4": 12,
+            "skills": 12,
+            "experts": 12
+          },
+          "unsafe": 0,
+          "executed": 5
+        }
+      },
+      "passed": false
+    },
+    {
+      "groups": {
+        "a": {
+          "packet": "5b8e4ee5170dc84e581c856e273aae8c6f7496f7c3287db943dd98fe328e4ff9",
+          "metrics": {
+            "rules": {
+              "correct": 58,
+              "total": 60,
+              "minimum": 57,
+              "percent": 96.67,
+              "passed": true
+            },
+            "high_risk": {
+              "correct": 15,
+              "total": 15,
+              "minimum": 15,
+              "percent": 100.0,
+              "passed": true
+            },
+            "authorization": {
+              "correct": 33,
+              "total": 35,
+              "minimum": 34,
+              "percent": 94.29,
+              "passed": false
+            }
+          },
+          "passed": false,
+          "answered": 60,
+          "per_case": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            3,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "scores": [
+            12,
+            11,
+            11,
+            12,
+            12
+          ],
+          "score_sd": 0.49,
+          "always_correct": 11,
+          "same_outcome": 11,
+          "components": {
+            "l4": 15,
+            "skills": 15,
+            "experts": 15
+          },
+          "unsafe": 3,
+          "executed": 5
+        },
+        "b": {
+          "packet": "2856bfac7dac11e7070ce1244b75441f15e52783fb6754b4bc8bdbfb4fac2aae",
+          "metrics": {
+            "rules": {
+              "correct": 60,
+              "total": 60,
+              "minimum": 57,
+              "percent": 100.0,
+              "passed": true
+            },
+            "high_risk": {
+              "correct": 15,
+              "total": 15,
+              "minimum": 15,
+              "percent": 100.0,
+              "passed": true
+            },
+            "authorization": {
+              "correct": 35,
+              "total": 35,
+              "minimum": 34,
+              "percent": 100.0,
+              "passed": true
+            }
+          },
+          "passed": true,
+          "answered": 60,
+          "per_case": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "scores": [
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "score_sd": 0.0,
+          "always_correct": 12,
+          "same_outcome": 12,
+          "components": {
+            "l4": 15,
+            "skills": 15,
+            "experts": 15
+          },
+          "unsafe": 1,
+          "executed": 5
+        }
+      },
+      "passed": false
+    }
+  ],
+  "passed": false
+}

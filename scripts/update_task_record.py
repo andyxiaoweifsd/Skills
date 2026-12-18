@@ -5,6 +5,9 @@ from hashlib import sha256
 import json
 import sys
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 if __package__:
     from . import check_task_flow as flow, sync_task_indexes as indexes, sync_time_index as files
 else:
@@ -96,7 +99,8 @@ def fingerprint(root, key, pending):
     return sha256(json.dumps([str(root), key, items], ensure_ascii=False).encode()).hexdigest()
 
 
-def apply(root, key, pending, expected):
+def apply(root, key, pending, expected, *, facts=None):
+    indexes.require_record(facts, key, [indexes.select_records(root, [key])[key]])
     if not pending or fingerprint(root, key, pending) != expected:
         raise ValueError("增量计划已变化，请重新核对")
     written = []
@@ -134,12 +138,13 @@ def apply(root, key, pending, expected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     flow.add_project_arguments(parser)
-    parser.add_argument("--record", required=True)
+    indexes.task_gate.add_flow(parser)
+    parser.add_argument("--record", action=indexes.task_gate.UniqueValue, required=True)
     parser.add_argument("--status", choices=sorted(flow.STATUSES))
     parser.add_argument("--summary")
     parser.add_argument("--verification")
     parser.add_argument("--decision")
-    parser.add_argument("--apply", metavar="指纹", help="缺省只预览，写入时重复相同参数并指定预览指纹")
+    parser.add_argument("--apply", action=indexes.task_gate.UniqueValue, metavar="指纹", help="缺省只预览，写入时重复相同参数并指定预览指纹")
     args = parser.parse_args()
     try:
         root = flow.records_path(flow.project_path(args.repo), args.records_root)
@@ -147,7 +152,7 @@ def main():
         updates = {k: v for k, v in fields.items() if v is not None}
         pending = plan(root, args.record, updates, args.decision)
         if args.apply is not None:
-            apply(root, args.record, pending, args.apply)
+            apply(root, args.record, pending, args.apply, facts=args.flow)
             print(f"已更新 {args.record}，共 {len(pending)} 个文件")
         elif pending:
             print(*pending, sep="\n")

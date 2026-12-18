@@ -1,0 +1,52 @@
+{
+  "cc223561be4c3e6b574ea3d693f2acdfd7d15dfe6147c1c68c9e29dedd38da44": {
+    "path": "Codex自定义指令.md",
+    "restore": [
+      [
+        4,
+        8,
+        [
+          "先只读到「工程执行任务」前，或运行 `python3 -B <规则根>/scripts/read_rules.py entry`。规则根为本文件所在目录，链接相对各自文件，命令在目标项目根执行。\n"
+        ]
+      ]
+    ],
+    "expected": "74731813140e7ad0f6a69045b3b8c846cb0d31bea26e724ef0b12650409d65d1"
+  },
+  "88e24078c08b89ee406fc8f8d1d520251e7f447d7fb0797af06add98f13d4e01": {
+    "path": "Codex自定义指令.md",
+    "restore": [
+      [
+        4,
+        8,
+        [
+          "先只读到「工程执行任务」前，或运行 `python3 -B <规则根>/scripts/read_rules.py entry`。规则根为本文件所在目录，链接相对各自文件，命令在目标项目根执行。\n"
+        ]
+      ]
+    ],
+    "expected": "2989d836523821ef589af56a54ef5437a6f5803596407c0df71a8b6234dfda83"
+  },
+  "81de6d7ebc023678b6ac640162afcbb76b7bab364b8f901f055ce63ee77c62a6": {
+    "path": "scripts/read_rules.py",
+    "restore": [
+      [
+        260,
+        264,
+        []
+      ],
+      [
+        265,
+        270,
+        []
+      ],
+      [
+        273,
+        284,
+        [
+          "        print(bundle(args.group, extra=args.extra, names=args.names, seen=args.seen, reuse=args.reuse,\n",
+          "                     reads=args.read, status=args.status, impacts=args.impact, session=os.getenv(\"CODEX_THREAD_ID\")))\n"
+        ]
+      ]
+    ],
+    "expected": "15dbe5d2361ab69ea0e7382dce9db3a7c6a172cfe76c56f1ac27a8d8908b2e5f"
+  }
+}

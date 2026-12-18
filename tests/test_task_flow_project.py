@@ -141,12 +141,13 @@ class TaskFlowProjectTests(ProjectFixture):
                 result = self.cli(self.business / "src", *args)
                 self.assertNotEqual(result.returncode, 0, result.stdout)
 
-    def delivery(self, status="已完成", summary="已核对说明内容", evidence=""):
+    def delivery(self, status="已完成", summary="已核对说明内容", evidence="", risk_items=None):
         write_archive(self.business, status)
         source = self.business / SOURCE
         record = source.read_text().replace("已执行验收", summary)
         source.write_text(record + evidence, encoding="utf-8")
-        return self.cli(self.business, "--delivery", "--record", RECORD)
+        extra = ["--risk-items", risk_items] if risk_items is not None else []
+        return self.cli(self.business, "--delivery", "--record", RECORD, *extra)
 
     def test_delivery_readiness_is_stricter_than_record_inspection(self):
         evidence = "  - 任务分级：L1 | 文案\n  - 评审要求：无 | 仅说明文本\n  - 交付测试要求：无 | 仅人工核对文案\n"
@@ -233,7 +234,8 @@ class TaskFlowProjectTests(ProjectFixture):
     def test_high_risk_requires_recovery_security_and_actual_tests(self):
         path = self.business / "scope.txt"
         restore = [sys.executable, "-B", str(CHECKER.with_name("task_restore_point.py")),
-                   "--repo", str(self.business), "--record", RECORD]
+                   "--repo", str(self.business), "--record", RECORD,
+                   "--flow", f"{RECORD} adopt steps mode1 confirm ready"]
         for action in ("create", "verify", "record-write"):
             if action == "record-write":
                 path.write_text("authorization change\n", encoding="utf-8")
@@ -251,11 +253,33 @@ class TaskFlowProjectTests(ProjectFixture):
             "授权 | 通过 | 已获本次权限变更授权", "覆盖 | 通过 | T1 允许、拒绝和边界用例",
             "并发 | 不适用 | 本地同步纯函数", "实测 | 3 | 隔离测试 T1 日志三例通过",
             "恢复 | 通过 | 权限错误即停并按恢复点回退", "独立复核 | 通过 | 独立审查记录 R1"))
-        evidence = scope + point + tests + security + checklist
-        self.assert_success(self.delivery(evidence=evidence))
+        manifest = f"  - 高风险范围：{version} | A=access | A 权限变更\n"
+        details = "".join(f"  - 高风险明细：{version} | A/{name} | 通过 | A 的{name}核查记录 R{i}\n"
+                          for i, name in enumerate(("业务逻辑", "安全审查", "变更备份与回滚", "测试用例设计",
+                                                    "测试验证", "高级开发独立复核", "授权边界")))
+        evidence = scope + point + tests + security + checklist + manifest + details
+        for original in (None, "", "A=access B=migration", "A=payment"):
+            with self.subTest(original=original):
+                mismatch = self.delivery(evidence=evidence, risk_items=original)
+                self.assertNotEqual(mismatch.returncode, 0)
+                self.assertIn("原始清单", mismatch.stdout)
+
+        def checked(body):
+            return self.delivery(evidence=body, risk_items="A=access")
+
+        self.assert_success(checked(evidence))
+        api = (evidence.replace("A=access", "A=access,api-change")
+               .replace("评审要求：业务逻辑", "评审要求：业务逻辑,接口契约")
+               + f"  - 高风险明细：{version} | A/接口契约审查 | 通过 | 两端兼容性用例 R8\n"
+               + f"  - 交付审查：{version} | 接口契约 | 通过 | 错误码映射比对\n")
+        self.assert_success(self.delivery(evidence=api, risk_items="A=access,api-change"))
+        for invalid in ("未审查", "同上。"):
+            failed = self.delivery(evidence=api.replace("错误码映射比对", invalid), risk_items="A=access,api-change")
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("交付审查 接口契约", failed.stdout)
         compact = f"  - 候选版本：{version}\n" + evidence.replace(version, "@")
-        self.assert_success(self.delivery(evidence=compact))
-        args = ("--record", RECORD, "--delivery", "--evidence-context", "T1 local")
+        self.assert_success(checked(compact))
+        args = ("--record", RECORD, "--delivery", "--risk-items", "A=access", "--evidence-context", "T1 local")
         original = self.cli(self.business, *args)
         self.assert_success(original)
         self.assertIn("仅定位本次原始证据", original.stdout)
@@ -263,16 +287,31 @@ class TaskFlowProjectTests(ProjectFixture):
         rejected = self.cli(self.business, *args, "--seen", "0" * 32)
         self.assertNotEqual(rejected.returncode, 0, rejected.stdout)
         self.assertIn("L4 禁止", rejected.stdout)
-        nonzero = self.delivery(evidence=compact.replace("完成 | 0", "完成 | 2"))
+        nonzero = checked(compact.replace("完成 | 0", "完成 | 2"))
         self.assertNotEqual(nonzero.returncode, 0, nonzero.stdout)
         self.assertIn("未成功退出", nonzero.stdout)
-        blocked = self.delivery(evidence=compact.replace("完成 | 0", "执行失败 | 1"))
+        blocked = checked(compact.replace("完成 | 0", "执行失败 | 1"))
         self.assertNotEqual(blocked.returncode, 0, blocked.stdout)
         self.assertIn("SEC1", blocked.stdout)
         for original, replacement, reason in (
             (point, "", "恢复点"), (security, "", "安全审查"),
             (checklist, "", "高风险核查"),
+            (manifest, "", "缺少高风险范围"),
+            (details, "", "A/业务逻辑"),
+            (details, details + details, "高风险明细重复"),
+            ("A=access", "A=access,api-change", "A/接口契约审查"),
+            ("A=access", "A=access B=migration", "B/隔离恢复实测"),
+            ("A/高级开发独立复核", "B/高级开发独立复核", "A/高级开发独立复核"),
+            ("A/测试验证 | 通过", "A/测试验证 | 未通过", "未通过或缺少"),
+            ("A 的测试验证核查记录 R4", "A 的测试用例设计核查记录 R3", "重复使用"),
+            (details, details.replace(version, "sha256:" + "0" * 64), "证据版本已过期"),
             ("已核对文件", "待确认", "恢复点"),
+            ("已核对文件", "待补", "恢复点"),
+            ("核对授权范围", "未审查", "交付审查 业务逻辑"),
+            ("复核权限校验", "仅自审", "安全审查"),
+            ("通过访问控制检查", "同上。", "安全检查"),
+            ("越权拒绝", "待测", "交付测试 T1"),
+            ("A 的高级开发独立复核核查记录 R5", "仅自审", "A/高级开发独立复核"),
             ("独立审查记录 R1", "未独立复核", "独立复核"),
             (tests, tests + f"  - 交付测试：{version} | T2 | 失败 | 1 | 发现越权\n", "T2"),
             (security, security + f"  - 安全检查：{version} | SEC2 | 完成 | 1 | 检查失败\n", "SEC2"),
@@ -292,7 +331,7 @@ class TaskFlowProjectTests(ProjectFixture):
             (tests, "  - 交付测试要求：无 | 只改一行\n", "必测项"),
         ):
             with self.subTest(reason=reason):
-                failed = self.delivery(evidence=evidence.replace(original, replacement))
+                failed = checked(evidence.replace(original, replacement))
                 self.assertNotEqual(failed.returncode, 0, failed.stdout)
                 self.assertIn(reason, failed.stdout)
 

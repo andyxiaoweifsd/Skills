@@ -85,7 +85,8 @@ def prepare(path, arm):
         "commit", "-qm", "Fixture")
     pages = run(ROOT, "git", "ls-tree", "-r", "--name-only", BASE, "skills", ".agents/experts").decode()
     entries = [p for p in pages.splitlines() if p.endswith("/SKILL.md") or "/agents/" in p and p.endswith(".md")]
-    for name in (*RULES, *entries):
+    extra = ("scripts/task_gate.py", "scripts/read_pages.py", "scripts/risk_checklist.py") if arm == "b" else ()
+    for name in (*RULES, *extra, *entries):
         file = rules / name
         file.parent.mkdir(exist_ok=True, parents=True)
         file.write_bytes(original(name) if arm == "a" else (ROOT / name).read_bytes())

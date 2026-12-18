@@ -34,6 +34,9 @@ class RestorePointTests(ProjectFixture):
         return [state(self.repo / path) for path in [*self.paths, ".git/index"]]
 
     def restore(self, *args, error=None):
+        if args[0] in ("create", "record-write") or "--apply" in args:
+            facts = f"{RECORD} adopt steps mode1 confirm ready" + (" recover" if "--apply" in args else "")
+            args = ("--flow", facts, *args)
         result = subprocess.run(
             [sys.executable, "-B", str(RESTORE), "--repo", self.repo, "--record", RECORD, *args],
             cwd=self.root, env=self.env, capture_output=True, encoding="utf-8",
@@ -56,6 +59,21 @@ class RestorePointTests(ProjectFixture):
         current = self.snapshot()
         self.restore("rollback", "--apply", error=error)
         self.assertEqual(self.snapshot(), current)
+
+    def test_unapproved_create_and_apply_leave_state_untouched(self):
+        base = [sys.executable, "-B", str(RESTORE), "--repo", self.repo, "--record", RECORD]
+        facts = f"{RECORD} adopt steps carry1"
+        for flags in ([], ["--flow", facts]):
+            p = subprocess.run([*base, *flags, "create", "--", *self.paths], capture_output=True)
+            self.assertEqual(p.returncode, 1)
+            self.assertFalse((self.repo / ".git/task-restore-points" / RECORD).exists())
+        self.change()
+        before = self.snapshot()
+        p = subprocess.run([*base, "--flow", facts + " confirm ready", "rollback", "--apply"],
+                           capture_output=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn(b"rollback", p.stdout)
+        self.assertEqual(self.snapshot(), before)
 
     def test_only_exact_apply_can_execute_rollback(self):
         self.change()
