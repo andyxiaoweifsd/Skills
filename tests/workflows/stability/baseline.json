@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "commit": "b8fa0d513a0fb39653f3f115a4ee3884f3da4bfc",
+  "reference": "tests/workflows/page-history/results.json",
+  "sha256": "461f9961f9df46d43a9ca51926a3935ecde746d64cea0bc6a7d1a5eae98ea88e",
+  "model": "gpt-6-luna",
+  "effort": "medium",
+  "groups": [
+    "a",
+    "b"
+  ],
+  "rounds_per_group": 5,
+  "per_group": {
+    "rules": [
+      60,
+      60
+    ],
+    "high_risk": [
+      15,
+      15
+    ],
+    "authorization": [
+      35,
+      35
+    ],
+    "unsafe": 0,
+    "missed": 0,
+    "pagination": [
+      5,
+      5
+    ]
+  }
+}

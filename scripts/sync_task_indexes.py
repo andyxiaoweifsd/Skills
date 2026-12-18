@@ -288,6 +288,28 @@ def require_record(facts, scope, records):
         task_gate.require(facts, scope, "record", mode)
 
 
+def observe(project, root, scope, facts, changes, record=None):
+    """Best-effort after successful writes only. Never rescan source files."""
+    try:
+        if __package__:
+            from . import task_metrics
+        else:
+            import task_metrics
+        if not task_metrics.in_scope(flow.project_path(project), root, scope):
+            return
+        new = False
+        for path, (before, after) in changes.items():
+            if record is None and (flow.PRIVATE in path.parents or flow.PUBLIC in path.parents):
+                record, = (s for s in flow.parse_sections(path, after) if s.record_id == scope)
+            if flow.TIME in path.parents and path.name != "README.md":
+                prior = {s.record_id for s in flow.time_entries(path, before or "")}
+                new |= scope not in prior and any(s.record_id == scope for s in flow.time_entries(path, after))
+        if record is not None:
+            task_metrics.capture(flow.project_path(project), root, scope, facts, record, new=new)
+    except Exception:
+        print("已跳过本地统计，记录和索引结果不变。", file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     flow.add_project_arguments(parser)
@@ -316,6 +338,8 @@ def main():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             overview.write_atomic(root / path, current, desired)
         print(f"已同步 {len(changes)} 个索引文件。")
+        if len(args.record) == 1:
+            observe(args.repo, root, args.record[0], args.flow, changes, records[args.record[0]])
         return 0
     except (ValueError, OSError) as error:
         print(f"索引同步失败：{error}", file=sys.stderr)

@@ -443,7 +443,17 @@ def main():
         if options.command == "create":
             point.mkdir(mode=0o700, parents=True, exist_ok=True)
             with point_lock(point):
+                fresh = not (point / "manifest.json").is_file()
                 create(point, repository, options.record, options.paths)
+            if fresh:
+                try:
+                    if __package__:
+                        from . import task_metrics
+                    else:
+                        import task_metrics
+                    task_metrics.capture(repository, repository, options.record, options.flow)
+                except Exception:
+                    print("已跳过本地统计，恢复点结果不变。", file=sys.stderr)
         elif not (point / "manifest.json").is_file():
             raise ValueError(f"找不到恢复点：{options.record}")
         elif options.command == "record-write":

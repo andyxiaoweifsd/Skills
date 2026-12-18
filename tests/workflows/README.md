@@ -241,6 +241,8 @@ python3 -B "$RULES/scripts/read_rules.py" mode1 --with record
 
 ## 任务记录及用量
 
+本仓库的[真实工程任务稳定性统计](stability/README.md)按本机检出目录单独启用。沿用既有写入入口，基准、统计口径和停用方式见说明。盲测与实务数据分开。
+
 ### 增量续写
 
 仅对同一事项的现行独立记录或公共月报条目使用 [update_task_record.py](../../scripts/update_task_record.py)。仍按主入口确认范围和落盘方式。预览列出变动路径，核对真实内容并按需保护源记录与索引。写入时复用同一组参数并提供预览末行的完整指纹和[本次授权事实](../../core/10-task-flow.md#写入前授权检查) `$FLOW`，无需新增用户确认。

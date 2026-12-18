@@ -154,6 +154,7 @@ def main():
         if args.apply is not None:
             apply(root, args.record, pending, args.apply, facts=args.flow)
             print(f"已更新 {args.record}，共 {len(pending)} 个文件")
+            indexes.observe(args.repo, root, args.record, args.flow, pending)
         elif pending:
             print(*pending, sep="\n")
             print(f"{args.record} {'、'.join([*updates, *(['决策'] if args.decision else [])])}")
