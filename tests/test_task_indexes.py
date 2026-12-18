@@ -69,6 +69,63 @@ class IndexSyncTests(unittest.TestCase):
         self.cli()
         self.assertEqual(done, self.snapshot())
 
+    def test_month_links_follow_source_across_months_and_repair_stale_pages(self):
+        files = [self.root / f"docs/报告-{n}.md" for n in range(5)]
+        for target in files:
+            target.write_text("# 结果\n")
+        summary = "，".join(f"[结果 {i}](../{p.name}#结果)" for i, p in enumerate(files))
+        source = self.src.read_text().replace("核对重复请求", summary)
+        self.src.write_text(source)
+        self.cli()
+        pages = [self.first, self.time / "2031/2031-01.md", self.time / "2031/2031-02.md"]
+        corrected = summary.replace("](../", "](../../")
+        for page in pages:
+            self.assertIn(corrected, page.read_text())
+            for target in files:
+                self.assertTrue((page.parent / "../../" / target.name).samefile(target))
+        # Simulate a pre-fix page. A check must flag it without writing to disk.
+        self.first.write_text(self.first.read_text().replace(corrected, summary) + "\n人工说明\n")
+        stale = self.snapshot()
+        self.assertIn("2030-12.md", self.cli("--check", ok=False))
+        self.assertEqual(self.snapshot(), stale)
+        self.cli(bulk=True)
+        self.assertIn(corrected, self.first.read_text())
+        self.assertIn("人工说明", self.first.read_text())
+        self.assertEqual(self.src.read_text(), source)
+        done = self.snapshot()
+        self.cli()
+        self.cli("--check", bulk=True)
+        self.assertEqual(self.snapshot(), done)
+
+    def test_public_month_links_keep_markdown_syntax_and_external_references(self):
+        public = self.root / "docs/public-ai-task-flows/2030/2030-12.md"
+        public.parent.mkdir(parents=True)
+        self.src.rename(public)
+        unchanged = (
+            r"[站点](https://example.org/a) [邮件](mailto:qa@example.org) [网络](//example.org/a) "
+            r"[根](/docs/x.md) [锚点](#结果) [参数](?lang=zh) [空]() "
+            r"`[示例](../code.md)` ``[示例](../code2.md)`` \[字面](../escaped.md)"
+        )
+        local = ('[计划](./plan.md?x=1#结论 "说明") ![图](../../图.png) '
+                 '[带空格](<../文 档.md#标题>) [括号](../../版本(2).md) [编码](../../a%20b.md)')
+        expected = ('[计划](../../public-ai-task-flows/2030/plan.md?x=1#结论 "说明") ![图](../../图.png) '
+                    '[带空格](<../../public-ai-task-flows/文 档.md#标题>) '
+                    '[括号](../../版本(2).md) [编码](../../a%20b.md)')
+        public.write_text(record().replace("核对重复请求", local + " " + unchanged))
+        self.cli()
+        self.assertIn(expected + " " + unchanged, self.first.read_text())
+        self.cli("--check")
+
+    def test_nested_source_directory_is_encoded_without_reencoding_the_link(self):
+        nested = self.src.parent / "材料 A (#1)" / self.src.name
+        nested.parent.mkdir()
+        self.src.rename(nested)
+        nested.write_text(record().replace("核对重复请求", "[附录](files/a%20b.md#附录)"))
+        self.cli()
+        self.assertIn("[附录](../../ai-task-flows/材料%20A%20%28%231%29/files/a%20b.md#附录)",
+                      self.first.read_text())
+        self.cli("--check")
+
     def test_reschedule_rekey_and_refresh(self):
         self.cli()
         self.src.write_text(record(dates="2031-03-04", feature="app.order.cancel", title="取消"))

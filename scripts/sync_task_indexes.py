@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import posixpath
 import re
 import sys
 from collections import defaultdict
@@ -43,11 +44,47 @@ def select_records(root, requested):
     return records
 
 
-def month_fields(record):
+def markdown_path(target, directory):
+    # Encode only filesystem names we introduce, never an existing URL or its escapes.
+    relative = os.path.relpath(target, directory).replace(os.sep, "/")
+    return "".join(c if c.isalnum() else quote(c, safe="/") for c in relative)
+
+
+# Only the destination moves. Keep inline code, escapes, labels and titles intact.
+SUMMARY_LINK = re.compile(
+    r"\\.|(?<!`)(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`)"
+    r"|\[(?:\\.|[^\[\]\\])*\]\(\s*"
+    r"(?:<(?P<angle>[^>\n]+)>|(?P<bare>(?:\\.|[^\\\s()<>]|\((?:\\.|[^\\()])*\))+))"
+    r"""(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\([^()]*\)))?\s*\)"""
+)
+
+
+def month_summary(record, month):
+    """Rebase source-relative Markdown paths for this page, without opening the targets."""
+    text = " ".join(record.value("产出摘要").splitlines())
+    if "](" not in text:
+        return text
+    base = markdown_path(record.path.parent, month.parent)
+
+    def rebase(match):
+        target = match["angle"] or match["bare"]
+        if not target or re.match(r"(?:[a-zA-Z][a-zA-Z0-9+.-]*:|[/\\?#])", target):
+            return match[0]
+        path = re.split(r"[?#]", target, 1)[0]
+        relative = posixpath.normpath(posixpath.join(base, path))
+        if path.endswith("/"):
+            relative += "/"
+        start = match.start("angle" if match["angle"] else "bare") - match.start()
+        return match[0][:start] + relative + match[0][start + len(path):]
+
+    return SUMMARY_LINK.sub(rebase, text)
+
+
+def month_fields(record, month):
     fields = {"工作日期": record.value("工作日期"), "完成日期": record.value("完成日期"),
               "来源载体": record.path.as_posix(), "标题": record.value("标题"),
               "当前状态": record.value("当前状态"), "功能追踪键": record.value("功能追踪键"),
-              "产出摘要": " ".join(record.value("产出摘要").splitlines())}
+              "产出摘要": month_summary(record, month)}
     if not all(fields[name] for name in ("工作日期", "标题", "当前状态")):
         raise ValueError(f"{record.record_id} 必填字段为空")
     return fields
@@ -71,7 +108,7 @@ def update_month(path, text, records, wanted):
         if key in seen or entry.duplicate_fields:
             raise ValueError(f"{path} 重复的索引或字段：{key}")
         seen.add(key)
-        fields = month_fields(records[key])
+        fields = month_fields(records[key], path)
         keep = wanted.get(key) == entry.week
         # Only replace known fields. Never drop notes while relocating an entry.
         if not keep:
@@ -102,7 +139,7 @@ def update_month(path, text, records, wanted):
             del lines[start:end]
     groups = defaultdict(list)
     for key, week in sorted(pending.items()):
-        rows = [f"- {k}：{v}" for k, v in month_fields(records[key]).items() if v]
+        rows = [f"- {k}：{v}" for k, v in month_fields(records[key], path).items() if v]
         groups[week].extend([f"### {key}", "", *rows, ""])
     for week, rows in sorted(groups.items()):
         headings = [(s.heading, i) for s, i, _ in sections(path, lines) if lines[i].startswith("## ")]
@@ -125,9 +162,7 @@ def join_lines(lines, original):
 
 def feature_row(record, path):
     anchor = re.sub(r"[^\w -]", "", record.heading).replace(" ", "-").casefold()
-    # Keep CJK paths readable while escaping Markdown delimiters.
-    relative = os.path.relpath(record.path, path.parent).replace(os.sep, "/")
-    link = "".join(c if c.isalnum() else quote(c, safe="/") for c in relative)
+    link = markdown_path(record.path, path.parent)
     return f"  - [{record.record_id}]({link}#{anchor}) {record.value('记录类型')} · {record.value('标题')}"
 
 
