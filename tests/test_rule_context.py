@@ -38,15 +38,36 @@ class RuleContextTests(unittest.TestCase):
         for n in (1, 2, 3):
             self.assertEqual(re.findall(r"^## 方式 (\d)", rules.render(f"mode{n}"), re.M), [str(n)])
 
-    def test_step_eight_offers_one_approval_and_native_feedback(self):
+    def dialog_question(self, number):
         body = rules.render("engineering")
-        step = body.partition("### 8. 用户确认")[2].partition("### 9.")[0]
+        step = body.partition(f"### {number}. ")[2].partition("\n### ")[0]
         self.assertIn("functions.request_user_input_async", step)
-        # The client supplies the editable alternative to the one fixed choice.
+        # The client appends an editable alternative to the fixed choices.
         payload, = re.findall(r"```json\n(.*?)\n```", step, re.S)
         question, = json.loads(payload)["questions"]
+        self.assertIn(f"第 {number} 步", question["title"])
+        self.assertIn("输入框", question["title"])
+        return question
+
+    def test_step_seven_offers_three_record_modes_and_native_feedback(self):
+        question = self.dialog_question(7)
+        self.assertEqual(question["options"], ["独立文件", "公共条目", "仅会话"])
+        self.assertIn("重新调整流程", question["title"])
+        self.assertIn("第四项", question["title"])
+
+    def test_step_seven_adjustment_keeps_approval_pending(self):
+        body = rules.render("engineering")
+        modes = body.partition("## 任务流程落盘选项")[2].partition("\n## ")[0]
+        self.assertIn("沿用同线程方式时不再询问", modes)
+        adjustment, = (row for row in modes.splitlines() if row.startswith("| 输入流程调整意见"))
+        for phrase in ("修订草案", "不把意见当作记录方式或实施授权", "方式仍未定时对新版再弹第 7 步"):
+            self.assertIn(phrase, adjustment)
+        self.assertIn("第 7 步保持待选择，不重复弹窗，不进入第 8 步", modes)
+
+    def test_step_eight_offers_one_approval_and_native_feedback(self):
+        question = self.dialog_question(8)
         self.assertEqual(question["options"], ["确认实施"])
-        for phrase in ("第 8 步", "本次范围", "修改意见", "输入框"):
+        for phrase in ("本次范围", "修改意见"):
             self.assertIn(phrase, question["title"])
 
     def test_step_eight_is_separate_from_direction_and_git_only_routes(self):
@@ -60,7 +81,7 @@ class RuleContextTests(unittest.TestCase):
                        "不登记 `confirm`", "确认新版"):
             self.assertIn(phrase, flow)
         for group in ("entry", "review", "git"):
-            self.assertNotRegex(rules.render(group), r'"options"\s*:\s*\[\s*"确认实施"')
+            self.assertNotRegex(rules.render(group), r'"options"\s*:\s*\[\s*"(?:独立文件|确认实施)"')
 
     def test_git_does_not_load_the_step_template_or_skip_protection(self):
         git = rules.render("git")
