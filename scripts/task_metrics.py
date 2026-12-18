@@ -1,4 +1,4 @@
-"""Opt-in, local-only stability measurements for the Skills checkout."""
+"""Local stability measurements for Skills and explicitly authorized checkouts."""
 
 import argparse
 from contextlib import contextmanager
@@ -42,11 +42,13 @@ def digest(key, text):
     return hmac.new(bytes.fromhex(key), text.encode(), sha256).hexdigest()
 
 
-def binding(key):
-    git = ROOT / ".git"
-    require(Path.cwd() == ROOT and git.is_dir() and not git.is_symlink())
-    meta = git.stat()
-    return digest(key, f"{ROOT}:{meta.st_dev}:{meta.st_ino}")
+def binding(key, root=None):
+    root = ROOT if root is None else root
+    git = root / ".git"
+    require(root.resolve(strict=True) == root and not STORE.is_relative_to(root))
+    meta = git.lstat()
+    require(stat.S_ISDIR(meta.st_mode) and meta.st_uid == os.getuid())
+    return digest(key, f"{root}:{meta.st_dev}:{meta.st_ino}")
 
 
 def regular(meta):
@@ -114,6 +116,66 @@ def locked(enable=False):
 
 def canonical(rows):
     return json.dumps(rows, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def projects(key):
+    """A missing registry means only the original Skills checkout is authorized."""
+    path = STORE / "projects.json"
+    if not os.path.lexists(path):
+        return {}
+    doc = read(path)
+    entries = doc["projects"]
+    require(isinstance(entries, dict) and hmac.compare_digest(
+        doc["mac"], digest(key, "projects:" + canonical(entries))))
+    require(all(re.fullmatch("[0-9a-f]{64}", value)
+                for pair in entries.items() for value in pair))
+    return entries
+
+
+def check_checkout(root):
+    require(not any(k in os.environ for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR")))
+    top = subprocess.check_output(["git", "--no-optional-locks", "rev-parse", "--show-toplevel"],
+                                  cwd=root, timeout=3, stderr=subprocess.DEVNULL)
+    require(Path(os.fsdecode(top).rstrip("\n")) == root)
+
+
+def edit_projects(key, paths, add):
+    """Change a batch under the store lock. Persist neither repository names nor paths."""
+    entries = projects(key)
+    for path in paths:
+        root = path.absolute()
+        require(root != ROOT and root.resolve() == root)
+        location = digest(key, "path:" + str(root))
+        if add:
+            tag = binding(key, root)
+            check_checkout(root)
+            require(location not in entries or entries[location] == tag)
+            entries[location] = tag
+        else:
+            entries.pop(location)
+    replace(STORE / "projects.json", {
+        "projects": entries, "mac": digest(key, "projects:" + canonical(entries))})
+    return {"additional_projects": len(entries)}
+
+
+class UnregisteredProject(ValueError):
+    """Expected when shared scripts operate outside the local allowlist."""
+
+
+def project_tag(key, root):
+    """Keep the existing storage and keys for Skills, verify each external checkout."""
+    if root == ROOT:
+        return None
+    tag = projects(key).get(digest(key, "path:" + str(root)))
+    if not tag:
+        raise UnregisteredProject
+    require(hmac.compare_digest(tag, binding(key, root)))
+    check_checkout(root)
+    return tag
+
+
+def record_key(key, tag, scope):
+    return digest(key, ("project:" + tag + ":" if tag else "") + "record:" + scope)
 
 
 def samples(key):
@@ -195,7 +257,7 @@ def evidence(record):
 
 def in_scope(project, records_root, scope):
     return (os.name == "posix" and os.getenv("SKILLS_TASK_METRICS") != "0"
-            and project == records_root == ROOT == Path.cwd() and RECORD.fullmatch(scope)
+            and project == records_root and Path.cwd() in (ROOT, project) and RECORD.fullmatch(scope)
             and os.getenv("CODEX_THREAD_ID") and os.path.lexists(CONFIG))
 
 
@@ -216,7 +278,11 @@ def capture(project, records_root, scope, facts, record=None, *, new=False):
         if not cfg["enabled"]:
             return
         key = cfg["key"]
-        task_id = digest(key, "record:" + scope)
+        try:
+            tag = project_tag(key, project)
+        except UnregisteredProject:
+            return
+        task_id = record_key(key, tag, scope)
         tasks = samples(key)
         old = tasks.get(task_id)
         today = date.today().isoformat()
@@ -234,12 +300,15 @@ def capture(project, records_root, scope, facts, record=None, *, new=False):
             from . import task_metrics_usage as usage
         else:
             import task_metrics_usage as usage
-        turn, model, effort, costs = usage.snapshot(ROOT, thread, HOME)
+        turn, model, effort, costs = usage.snapshot(project, thread, HOME)
         token = digest(key, "turn:" + thread + ":" + turn)
         head, rules = version()
         row = old or dict(schema=1, day=today, turn=token, baseline=baseline()["commit"],
                           head=head, rules_hash=rules, model=model, effort=effort, mode=state.mode,
                           recorded=False, done=False, level=None, tests=None, checklist=None, audit={})
+        if tag:
+            require(not old or row.get("project") == tag)
+            row["project"] = tag
         if record:
             row.update(evidence(record), recorded=True)
         # Keep progress across turns, but never attribute a shared or multi-turn bill.
@@ -263,8 +332,9 @@ def definitions():
     return spec
 
 
-def audit(key, rows, scope, pairs):
-    row = rows[digest(key, "record:" + scope)]
+def audit(key, rows, scope, pairs, tag=None):
+    row = rows[record_key(key, tag, scope)]
+    require(row.get("project") == tag)
     names = set()
     for pair in pairs:
         match = re.fullmatch(r"([a-z_]+)=(\d{1,7})/([1-9]\d{0,6})", pair)
@@ -297,6 +367,8 @@ def report(rows, spec):
 
 
 def run(args):
+    # Administrative commands and reports belong to the bound Skills checkout.
+    require(Path.cwd() == ROOT)
     if args.command == "status" and not os.path.lexists(CONFIG):
         return {"enabled": False}
     if args.command == "enable":
@@ -311,11 +383,19 @@ def run(args):
             cfg["enabled"] = args.command == "enable"
             replace(CONFIG, cfg)
             return {"enabled": cfg["enabled"]}
+        if args.command in ("add-project", "remove-project"):
+            if args.command == "add-project":
+                require(cfg["enabled"] and os.getenv("SKILLS_TASK_METRICS") != "0")
+            return edit_projects(cfg["key"], args.paths, args.command == "add-project")
+        tag = project_tag(cfg["key"], args.project.absolute()) if args.project else None
         rows = samples(cfg["key"])
         if args.command == "audit":
             require(cfg["enabled"] and os.getenv("SKILLS_TASK_METRICS") != "0")
-            audit(cfg["key"], rows, args.record, args.values)
+            # Never persist a filtered view of the store.
+            audit(cfg["key"], rows, args.record, args.values, tag)
             return {"updated": len(args.values)}
+        if args.project:
+            rows = {k: r for k, r in rows.items() if r.get("project") == tag}
         if args.command == "report":
             require(1 <= args.days <= 36500)
             require(args.head is None or re.fullmatch("[0-9a-f]{40}", args.head))
@@ -336,8 +416,11 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("enable", "disable", "status"):
+    for name in ("enable", "disable"):
         commands.add_parser(name)
+    for name in ("add-project", "remove-project"):
+        commands.add_parser(name).add_argument("paths", type=Path, nargs="+")
+    status = commands.add_parser("status")
     summary = commands.add_parser("report")
     summary.add_argument("--days", type=int, default=30)
     summary.add_argument("--level", choices=("L1", "L2", "L3", "L4"))
@@ -345,7 +428,11 @@ def main():
     summary.add_argument("--head")
     summary.add_argument("--rules-hash")
     review = commands.add_parser("audit")
-    review.add_argument("--record", required=True)
+    for action in (status, summary, review):
+        action.allow_abbrev = False
+        action.add_argument("--project", type=Path, action=task_gate.UniqueValue,
+                            help="已授权的仓库根目录。统计默认合计，审计默认 Skills")
+    review.add_argument("--record", required=True, action=task_gate.UniqueValue)
     review.add_argument("values", nargs="+")
     try:
         print(json.dumps(run(parser.parse_args()), ensure_ascii=False))

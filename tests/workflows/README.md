@@ -241,7 +241,7 @@ python3 -B "$RULES/scripts/read_rules.py" mode1 --with record
 
 ## 任务记录及用量
 
-本仓库的[真实工程任务稳定性统计](stability/README.md)按本机检出目录单独启用。沿用既有写入入口，基准、统计口径和停用方式见说明。盲测与实务数据分开。
+[真实工程任务稳定性统计](stability/README.md)支持本机项目白名单，沿用既有写入入口，按项目去重并支持合计或单独查看。盲测与实务数据分开。
 
 ### 增量续写
 

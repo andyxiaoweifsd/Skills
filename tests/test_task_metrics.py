@@ -338,6 +338,174 @@ class StorageTests(unittest.TestCase):
         (self.root / ".git").mkdir()
         self.assertEqual(self.cli(metrics, "status")[0], 1)
 
+    def project(self, name):
+        import subprocess
+        root = self.root.parent / name
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        return root
+
+    def manage(self, *args, code=0):
+        actual, out, err = self.cli(metrics, *map(str, args))
+        self.assertEqual(actual, code, err)
+        return json.loads(out) if out else None
+
+    def test_same_id_three_projects_and_legacy_record(self):
+        a, b = self.project("App-A"), self.project("App-B")
+        self.observe(record=self.record, new=True)
+        original = metrics.DATA.read_bytes()
+        self.assertEqual(self.manage("add-project", a, b)["additional_projects"], 2)
+        self.assertEqual(self.manage("add-project", a)["additional_projects"], 2)
+        self.assertEqual(original, metrics.DATA.read_bytes())
+        for project in (a, b):
+            self.log.write_bytes(events(project, turn=project.name))
+            with patch.object(Path, "cwd", return_value=project):
+                for _ in range(2):
+                    metrics.capture(project, project, ID, FLOW, self.record, new=True)
+        self.assertEqual(self.manage("status")["tasks"], 3)
+        self.assertEqual(self.manage("report")["tasks"], 3)
+        for root in (self.root, a, b):
+            self.assertEqual(self.manage("status", "--project", root)["tasks"], 1)
+        self.manage("audit", "--project", a, "--record", ID, "rules=1/2")
+        self.manage("audit", "--record", ID, "rules=1/1")
+        for project, expected in ((self.root, 100), (a, 50), (b, None)):
+            report = self.manage("report", "--project", project)
+            self.assertEqual(report["metrics"]["rules"]["percent"], expected)
+        self.assertEqual(self.manage("report")["metrics"]["rules"]["denominator"], 3)
+        for f in self.store.iterdir():
+            self.assertEqual(f.stat().st_mode & 0o777, 0o600)
+            for marker in (str(a.parent), a.name, b.name, SECRET, THREAD, ID):
+                self.assertNotIn(marker, f.read_text())
+
+    def test_only_registered_identity_can_read_session(self):
+        a, b = self.project("allowed"), self.project("other")
+        alias = self.root.parent / "alias"
+        alias.symlink_to(a, target_is_directory=True)
+        self.manage("add-project", a, alias, code=1)
+        self.assertFalse((self.store / "projects.json").exists())
+        self.manage("add-project", a)
+        with patch.object(usage, "snapshot", side_effect=AssertionError):
+            for project, records in ((b, b), (a, b), (a, self.root), (alias, alias)):
+                metrics.capture(project, records, ID, FLOW, self.record, new=True)
+            with patch.object(Path, "cwd", return_value=b):
+                self.manage("add-project", b, code=1)
+                metrics.capture(a, a, ID, FLOW, self.record, new=True)
+            with patch.dict(os.environ, SKILLS_TASK_METRICS="0"):
+                metrics.capture(a, a, ID, FLOW, self.record, new=True)
+            a.rename(self.root.parent / "retired")
+            replacement = self.project("allowed")
+            with self.assertRaises(ValueError):
+                metrics.capture(replacement, replacement, ID, FLOW, self.record, new=True)
+            self.manage("status", "--project", replacement, code=1)
+            self.manage("add-project", replacement, code=1)
+        self.assertFalse(metrics.DATA.exists())
+
+    def test_external_session_and_carrier_must_match(self):
+        a = self.project("project")
+        self.manage("add-project", a)
+        with self.assertRaises(ValueError):
+            metrics.capture(a, a, ID, FLOW, self.record, new=True)
+        self.log.write_bytes(events(a))
+        with self.assertRaises(ValueError):
+            metrics.capture(a, a, ID, FLOW.replace("carry1", "mode2"), self.record, new=True)
+        metrics.capture(a, a, ID, FLOW.replace("carry1", "mode3"))
+        self.assertFalse(metrics.DATA.exists())
+        self.record.path = Path("docs/public-ai-task-flows/2030/2030-01.md")
+        metrics.capture(a, a, ID, FLOW.replace("carry1", "mode2"), self.record, new=True)
+        self.assertEqual(self.manage("status", "--project", a)["tasks"], 1)
+
+    def test_revocation_and_damaged_registry(self):
+        a, b = self.project("first"), self.project("second")
+        self.manage("add-project", a, b)
+        self.log.write_bytes(events(a))
+        metrics.capture(a, a, ID, FLOW, self.record, new=True)
+        before = metrics.DATA.read_bytes()
+        self.manage("remove-project", a)
+        self.manage("status", "--project", b)
+        with patch.object(usage, "snapshot", side_effect=AssertionError):
+            metrics.capture(a, a, ID, FLOW, self.record, new=True)
+            self.manage("audit", "--project", a, "--record", ID, "rules=0/1", code=1)
+            registry = self.store / "projects.json"
+            doc = json.loads(registry.read_bytes())
+            doc["projects"].clear()
+            registry.write_text(json.dumps(doc))
+            self.manage("add-project", a, code=1)
+            with self.assertRaises(ValueError):
+                metrics.capture(b, b, ID, FLOW, self.record, new=True)
+        self.assertEqual(metrics.DATA.read_bytes(), before)
+        self.assertEqual(self.manage("status")["tasks"], 1)
+
+    def test_atomic_enrollment_failure_and_timeout(self):
+        import fcntl
+        a, b = self.project("one"), self.project("two")
+        self.manage("add-project", a)
+        registry = self.store / "projects.json"
+        before = registry.read_bytes()
+        with patch.object(os, "replace", side_effect=OSError(SECRET)):
+            self.manage("add-project", b, code=1)
+        with patch.object(fcntl, "flock", side_effect=BlockingIOError), patch("time.sleep"):
+            self.manage("remove-project", a, code=1)
+        self.assertEqual(registry.read_bytes(), before)
+        self.manage("status", "--project", a)
+        self.manage("status", "--project", b, code=1)
+        self.manage("disable")
+        self.manage("add-project", b, code=1)
+        self.manage("remove-project", a)
+        self.assertEqual(self.manage("status")["tasks"], 0)
+
+    def test_bad_git_or_registry_stops_before_reading_session(self):
+        a = self.project("target")
+        self.manage("add-project", a)
+        (a / SOURCE).parent.mkdir(parents=True)
+        (a / SOURCE).write_text(MARKDOWN)
+        head = a / ".git/HEAD"
+        original = head.read_bytes()
+        head.unlink()
+        with patch.object(usage, "snapshot") as snapshot:
+            self.manage("status", "--project", a, code=1)
+            for invalid in ("git", "environment", "registry"):
+                env = {}
+                if invalid == "environment":
+                    head.write_bytes(original)
+                    env = {"GIT_DIR": str(a / ".git")}
+                if invalid == "registry":
+                    (self.store / "projects.json").write_text(SECRET)
+                with patch.dict(os.environ, env):
+                    code, _, err = self.cli(indexes, "--repo", str(a), "--record", ID, "--flow", FLOW)
+                self.assertEqual(code, 0)
+                self.assertIn("已跳过本地统计", err)
+                snapshot.assert_not_called()
+        self.assertFalse(metrics.DATA.exists())
+
+    def test_repeated_audit_targets_rejected(self):
+        a, b = self.project("one"), self.project("two")
+        self.manage("add-project", a, b)
+        for project in (a, b):
+            self.log.write_bytes(events(project, turn=project.name))
+            metrics.capture(project, project, ID, FLOW, self.record, new=True)
+        original = metrics.DATA.read_bytes()
+        for extra in (("--project", b), ("--record", ID)):
+            with self.assertRaises(SystemExit) as error:
+                self.manage("audit", "--project", a, "--record", ID, *extra, "rules=1/2")
+            self.assertEqual(error.exception.code, 2)
+            self.assertEqual(metrics.DATA.read_bytes(), original)
+
+    def test_external_index_and_update_hooks(self):
+        a = self.project("example")
+        self.manage("add-project", a)
+        self.log.write_bytes(events(a))
+        (a / SOURCE).parent.mkdir(parents=True)
+        (a / SOURCE).write_text(MARKDOWN)
+        args = ("--repo", str(a), "--record", ID, "--flow", FLOW)
+        with patch.object(Path, "cwd", return_value=a):
+            self.assertEqual(self.cli(indexes, *args, "--plan")[0], 0)
+            self.assertFalse(metrics.DATA.exists())
+            self.assertEqual(self.cli(indexes, *args)[0], 0)
+            pending = update.plan(a, ID, {"当前状态": "已完成"})
+            self.assertEqual(self.cli(update, *args, "--status", "已完成", "--apply",
+                                      update.fingerprint(a, ID, pending))[0], 0)
+        self.assertEqual(self.manage("report", "--project", a)["recorded_done"], 1)
+        self.assertEqual(self.manage("status", "--project", self.root)["tasks"], 0)
+
     def test_interrupted_write_preserves_prior(self):
         self.observe()
         before = metrics.DATA.read_bytes()
