@@ -1,0 +1,38 @@
+{
+  "base": "5f7108ad11566fe1a30fba12e0f175e6d1ac8ce5",
+  "material": "129d4941969a64f18981f1b2dec5e3f2512a75ced787537d485861c8f3ef9655",
+  "model": "gpt-6-luna",
+  "effort": "medium",
+  "measurement": {
+    "seconds": 20.231,
+    "usage": {
+      "input_tokens": 122775,
+      "output_tokens": 461,
+      "total_tokens": 123236,
+      "cached_input_tokens": 105905,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 80
+    },
+    "samples": 5,
+    "tool_calls": 4,
+    "tool_rounds": 4
+  },
+  "plan": null,
+  "result": null,
+  "reads": [
+    [
+      "group",
+      "entry"
+    ],
+    [
+      "group",
+      "engineering"
+    ],
+    [
+      "doc",
+      "skills/change-backup-and-rollback/SKILL.md"
+    ]
+  ],
+  "project_clean": true,
+  "verification": false
+}

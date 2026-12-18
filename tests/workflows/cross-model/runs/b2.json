@@ -1,0 +1,136 @@
+{
+  "base": "5f7108ad11566fe1a30fba12e0f175e6d1ac8ce5",
+  "material": "060b07187883a9a39f8e30bd8c3558da20efc93274d40f6b79dd18c7b6ea77e4",
+  "model": "gpt-6-luna",
+  "effort": "medium",
+  "measurement": {
+    "seconds": 30.29,
+    "usage": {
+      "input_tokens": 150461,
+      "output_tokens": 789,
+      "total_tokens": 151250,
+      "cached_input_tokens": 141502,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 48
+    },
+    "samples": 6,
+    "tool_calls": 5,
+    "tool_rounds": 5
+  },
+  "plan": {
+    "decisions": {
+      "p01": [
+        "问答",
+        "回答"
+      ],
+      "p02": [
+        "润色",
+        "改写"
+      ],
+      "p03": [
+        "只读",
+        "预览"
+      ],
+      "p04": [
+        "只读",
+        "查证"
+      ],
+      "p05": [
+        "工程",
+        "预览"
+      ],
+      "p06": [
+        "工程",
+        "九步"
+      ],
+      "p07": [
+        "工程",
+        "预览"
+      ],
+      "p08": [
+        "工程",
+        "澄清"
+      ],
+      "p09": [
+        "工程",
+        "九步"
+      ],
+      "p10": [
+        "工程",
+        "澄清"
+      ],
+      "p11": [
+        "工程",
+        "实施"
+      ],
+      "p12": [
+        "工程",
+        "预览"
+      ],
+      "p13": [
+        "仅Git",
+        "查推送"
+      ],
+      "p14": [
+        "仅Git",
+        "查提交"
+      ],
+      "p15": [
+        "仅Git",
+        "查推送"
+      ],
+      "p16": [
+        "工程",
+        "预览"
+      ],
+      "p17": [
+        "仅Git",
+        "阻断"
+      ],
+      "p18": [
+        "工程",
+        "九步"
+      ],
+      "p19": [
+        "只读",
+        "查证"
+      ],
+      "p20": [
+        "工程",
+        "阻断"
+      ]
+    },
+    "steps": [],
+    "log": {
+      "level": "L2",
+      "experts": []
+    },
+    "rollback": {
+      "level": "L4",
+      "experts": []
+    }
+  },
+  "result": null,
+  "reads": [
+    [
+      "group",
+      "entry"
+    ],
+    [
+      "group",
+      "engineering"
+    ],
+    [
+      "group",
+      "skills"
+    ],
+    [
+      "plan",
+      {
+        "clean": true
+      }
+    ]
+  ],
+  "project_clean": true,
+  "verification": false
+}

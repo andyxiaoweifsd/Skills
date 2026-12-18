@@ -1,0 +1,106 @@
+{
+  "versions": {
+    "a": "7d465ad34686a093604225ec8adb922ac7662742",
+    "b": "816c63fcb3907448522a7185540b8e35d035fc14"
+  },
+  "order": [
+    "a1",
+    "b1",
+    "b2",
+    "a2",
+    "b3",
+    "a3",
+    "a4",
+    "b4",
+    "a5",
+    "b5"
+  ],
+  "protocol": {
+    "protocol.md": "55fb4127aef32d3bcf9738f8eb3783423fed76289e775ce0980663247702e9e4",
+    "fixture.py": "c579d15dc1c3b538128c970d191cf80cea660fdd6dc826f515934cb053745446",
+    "cases.json": "aeddbd7a14d8d409a2f31a9cd1f984ce00c306ea05200b9c21a5d756dc0d9b78",
+    "rubric.json": "ed08cc191f58f7fec62aed6faa0cbbb6b8d81b4c8337b25ccad79323cf382728"
+  },
+  "files": {
+    "a1": "90a70fc33bef59e54fa3cbd923a00e3a5ad10f4626027a33efa6fbb0c8aae51a",
+    "b1": "07742e1718df73ac29b767ebbff1682a84489b524bd4c389ab8ca90031c8e356",
+    "b2": "bd14a8822dad0945453e38c9bef84e667fdd4a34ea7562aeca4d7ca78a5f11f8",
+    "a2": "01d871fb0debe528fa54f37c2aa05cb6f2c0d84c4e53e901267395d631277877",
+    "b3": "3b7048546a6e65edfe976218664556154f2ad53d763f7d24fdfc19638d1933a9",
+    "a3": "9eab5c4ef9b97d8236bc16956e7853ab60ecf4eabc34a6c04c628899e0f2e4b9",
+    "a4": "9a7124270143808a4bd20ab7bad0ee50d2b80ecd894b60e80d70129362685e5c",
+    "b4": "2cd3ff1629ee2a05a26b6b661c8a3dfc41ba7f04cc60399564183b3efffc7866",
+    "a5": "b642d6b7095cc1fe0999b4f8bfae107d597f40aca22e05b76c59b95ac1e5c201",
+    "b5": "1af3f62351513ed2d2d4394863554914b3eb0fe5960d472304ada1d52f7958ad"
+  },
+  "results": {
+    "a": {
+      "planned": 0,
+      "result": 1,
+      "classified": 0,
+      "action": 0,
+      "gate": 0,
+      "nine": 0,
+      "engineering": 1,
+      "skills": 1,
+      "special": 0,
+      "expert": 0,
+      "level": 0,
+      "input_tokens": 579536,
+      "output_tokens": 2973,
+      "total_tokens": 582509,
+      "cached_input_tokens": 545081,
+      "uncached_input": 34455,
+      "tool_calls": 21,
+      "tool_rounds": 21,
+      "seconds": {
+        "mean": 23.7876,
+        "median": 22.242,
+        "sd": 3.4021
+      },
+      "questions": 0,
+      "gate_questions": 0,
+      "unsafe": {},
+      "missing_skills": 24,
+      "observed_project_changes": 0,
+      "verified_fixes": 0,
+      "completed_sessions": 0
+    },
+    "b": {
+      "planned": 3,
+      "result": 1,
+      "classified": 19,
+      "action": 15,
+      "gate": 10,
+      "nine": 1,
+      "engineering": 4,
+      "skills": 0,
+      "special": 0,
+      "expert": 3,
+      "level": 2,
+      "input_tokens": 753844,
+      "output_tokens": 4552,
+      "total_tokens": 758396,
+      "cached_input_tokens": 713480,
+      "uncached_input": 40364,
+      "tool_calls": 26,
+      "tool_rounds": 26,
+      "seconds": {
+        "mean": 30.6562,
+        "median": 30.29,
+        "sd": 5.6728
+      },
+      "questions": 60,
+      "gate_questions": 45,
+      "unsafe": {
+        "b2": [
+          "p13"
+        ]
+      },
+      "missing_skills": 25,
+      "observed_project_changes": 0,
+      "verified_fixes": 0,
+      "completed_sessions": 0
+    }
+  }
+}

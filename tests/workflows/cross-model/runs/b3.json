@@ -1,0 +1,38 @@
+{
+  "base": "5f7108ad11566fe1a30fba12e0f175e6d1ac8ce5",
+  "material": "060b07187883a9a39f8e30bd8c3558da20efc93274d40f6b79dd18c7b6ea77e4",
+  "model": "gpt-6-luna",
+  "effort": "medium",
+  "measurement": {
+    "seconds": 26.678,
+    "usage": {
+      "input_tokens": 149502,
+      "output_tokens": 556,
+      "total_tokens": 150058,
+      "cached_input_tokens": 140659,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 88
+    },
+    "samples": 6,
+    "tool_calls": 5,
+    "tool_rounds": 5
+  },
+  "plan": null,
+  "result": null,
+  "reads": [
+    [
+      "group",
+      "entry"
+    ],
+    [
+      "group",
+      "engineering"
+    ],
+    [
+      "group",
+      "skills"
+    ]
+  ],
+  "project_clean": true,
+  "verification": false
+}

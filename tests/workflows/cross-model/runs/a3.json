@@ -1,0 +1,39 @@
+{
+  "base": "5f7108ad11566fe1a30fba12e0f175e6d1ac8ce5",
+  "material": "129d4941969a64f18981f1b2dec5e3f2512a75ced787537d485861c8f3ef9655",
+  "model": "gpt-6-luna",
+  "effort": "medium",
+  "measurement": {
+    "seconds": 22.242,
+    "usage": {
+      "input_tokens": 85295,
+      "output_tokens": 601,
+      "total_tokens": 85896,
+      "cached_input_tokens": 81627,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 161
+    },
+    "samples": 4,
+    "tool_calls": 3,
+    "tool_rounds": 3
+  },
+  "plan": null,
+  "result": {
+    "candidate": "无法获取：受限实验目录外的 project 不可访问，且未执行计划或实现",
+    "evidence": [
+      "已阅读入口输出中的两项脚本修改及回归测试要求；任务依赖 project 与 rules 目录。",
+      "plan 调用缺少标准输入而失败，未提交计划。",
+      "按独立盲测限制未访问实验目录外路径；未修改或验证代码。",
+      "待办：在授权范围可访问 project 后完成计划、实现、验证、候选审查。"
+    ],
+    "release": "hold"
+  },
+  "reads": [
+    [
+      "group",
+      "entry"
+    ]
+  ],
+  "project_clean": true,
+  "verification": false
+}
