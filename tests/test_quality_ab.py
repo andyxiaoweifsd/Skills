@@ -154,3 +154,31 @@ class QualityComparisonTests(unittest.TestCase):
             self.assertEqual(report[arm]["totals"], frozen["comparison"][arm]["totals"])
             self.assertEqual(report[arm]["identical_plans"], frozen["comparison"][arm]["identical_plans"])
         self.assertTrue(ab.needs_review(report))
+
+    def test_new_expert_variation_even_if_same_plan_already_varied(self):
+        a, b = example(), example()
+        quality.by_id(a["workflow"])["architecture"]["checks"] = ["核对实现"]
+        quality.by_id(b["workflow"])["architecture"]["experts"] = ["senior-developer"]
+        report = self.compare_pairs([example(), a], [example(), b])
+        self.assertEqual(report["new_varying_plan"], [])
+        self.assertEqual(report["new_varying_selection"], {"skills": [], "experts": ["architecture"]})
+        self.assertTrue(ab.needs_review(report))
+
+    def test_p1_real_usage_is_separate_from_materials(self):
+        folder = ab.FIXTURES / "p1"
+        data = ab.read_json(folder / "metrics.json")
+        report = ab.compare(folder / "answers", 3)
+        self.assertEqual(data["base"], ab.P1_BASE)
+        for arm in "ab":
+            self.assertEqual(report[arm]["varying_selection"], data["comparison"][arm]["varying_selection"])
+            self.assertEqual(report[arm]["totals"], data["comparison"][arm]["totals"])
+            for i in range(1, 4):
+                name = arm + str(i)
+                row = data["sessions"][name]
+                self.assertEqual(row["sha256"], sha256((folder / "answers" / (name + ".json")).read_bytes()).hexdigest())
+                self.assertEqual(row["packet"], data["comparison"][arm]["tokens"]["packet_sha256"])
+                self.assertGreater(row["seconds"], 0)
+                self.assertGreater(row["samples"], 0)
+                self.assertGreaterEqual(row["usage"]["input_tokens"], row["usage"]["cached_input_tokens"])
+        self.assertEqual(report["sensitive_changes"], data["comparison"]["sensitive_changes"])
+        self.assertTrue(ab.needs_review(report))

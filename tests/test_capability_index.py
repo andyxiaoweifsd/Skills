@@ -44,3 +44,15 @@ class CapabilityIndexTests(unittest.TestCase):
                        ROOT / "core/technologies/backend/README.md", *ROOT.glob(".agents/experts/*/agents/*.md")):
             with self.subTest(source=source.relative_to(ROOT)):
                 self.assertIn(ROOT / INDEX, {target for _, target, _ in links(source)})
+
+    def test_default_routing_exposes_priority_and_separate_expert_triggers(self):
+        from scripts import read_rules
+        catalog = read_rules.render("skills")
+        for phrase in ("必选", "条件选用", "可选", "实际职责", "只读分析", "按 ID 取私有对象"):
+            self.assertIn(phrase, catalog)
+        for name in ("business-logic-review", "api-contract-review", "security-review", "test-verification"):
+            line, = (s for s in catalog.splitlines() if "/" + name + "/" in s)
+            self.assertIn("必选", line)
+        expert = read_rules.render("experts")
+        for phrase in ("独立复核", "跨专业分歧", "核实授权", "独立产出", "专家可选"):
+            self.assertIn(phrase, expert)

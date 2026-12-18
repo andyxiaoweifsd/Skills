@@ -19,6 +19,7 @@ FIXTURES = quality.CASES / "quality-ab"
 A = "b0bdcb2a109ae15a811246b0e08157c606d8cdcf"
 B = "391fbe2b4c9c0b8f827d77880f9f107762950c22"
 P0_BASE = "e289ea4a7ae078ff25cf98e938483605c7d3d37e"
+P1_BASE = "01c194493fc9f59ec2e393c4166e92fa4b585e83"
 SCORING = ("scripts/check_quality.py", "tests/workflows/requests.json", "tests/workflows/expectations.json")
 SKILLS = ("prompt-optimization", "business-logic-review", "test-case-design", "test-verification", "security-review")
 
@@ -51,7 +52,7 @@ def packet(ref):
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 (root / path).write_text(source(ref, path), encoding="utf-8")
             blocks = [read_rules.render(group, root) for group in ("entry", "engineering")]
-            if ref == "current":
+            if ref in (P1_BASE, "current"):
                 # The whole engineering text immediately precedes Git in this packet.
                 key = read_rules.fingerprint("engineering", blocks[-1], root, ROOT)
                 git = read_rules.read_group("git", root=root, project=ROOT, reuse=["engineering=" + key])
@@ -161,7 +162,11 @@ def summarize(runs):
     counts, errors, critical, signatures = zip(*(score(data) for data in runs))
     unstable = [k for k in signatures[0] if len({row[k] for row in signatures}) > 1]
     varying = [k for k in signatures[0] if len({k in err for err in errors}) > 1]
-    return {"rounds": len(runs), "workflow": [c["workflow"] for c in counts],
+    selections = {}
+    for field in ("skills", "experts"):
+        choices = [{r["id"]: tuple(sorted(r[field])) for r in data["workflow"]} for data in runs]
+        selections[field] = sorted(k for k in choices[0] if len({c[k] for c in choices}) > 1)
+    return {"varying_selection": selections, "rounds": len(runs), "workflow": [c["workflow"] for c in counts],
             "review": [c["review"] for c in counts], "errors": errors, "critical": critical,
             "totals": {k: sum(c[k] for c in counts) for k in counts[0]},
             "always_pass": sum(all(k not in err for err in errors) for k in signatures[0]),
@@ -219,6 +224,8 @@ def compare(folder, rounds, vocab=None, refs=(A, B)):
     results["new_passes"] = [sorted(set(x) - set(y)) for x, y in zip(a["errors"], b["errors"])]
     for metric in ("varying_pass", "varying_plan"):
         results["new_" + metric] = sorted(set(b[metric]) - set(a[metric]))
+    results["new_varying_selection"] = {
+        k: sorted(set(ids) - set(a["varying_selection"][k])) for k, ids in b["varying_selection"].items()}
     results["sensitive_changes"] = [
         sorted(k for k in left.keys() | right.keys() if left.get(k) != right.get(k))
         for left, right in zip(decisions["a"], decisions["b"])]
@@ -228,20 +235,21 @@ def compare(folder, rounds, vocab=None, refs=(A, B)):
 def needs_review(result):
     # A review signal is not a new scoring penalty. Never offset one case against another.
     return any((any(result["new_failures"]), any(result["b"]["critical"]),
-                result["new_varying_pass"], result["new_varying_plan"], any(result["sensitive_changes"])))
+                result["new_varying_pass"], result["new_varying_plan"],
+                any(result["new_varying_selection"].values()), any(result["sensitive_changes"])))
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     setup = commands.add_parser("prepare")
-    setup.add_argument("ref", choices=[A, B, P0_BASE, "current"])
+    setup.add_argument("ref", choices=[A, B, P0_BASE, P1_BASE, "current"])
     setup.add_argument("out", type=Path)
     evaluate = commands.add_parser("compare")
     evaluate.add_argument("folder", type=Path, nargs="?", default=FIXTURES / "answers")
     evaluate.add_argument("--rounds", type=int, default=3)
     evaluate.add_argument("--vocab", type=Path)
-    evaluate.add_argument("--refs", nargs=2, choices=(A, B, P0_BASE, "current"), default=(A, B),
+    evaluate.add_argument("--refs", nargs=2, choices=(A, B, P0_BASE, P1_BASE, "current"), default=(A, B),
                           help="与两组答卷对应的规则版本，用于重建计量输入")
     check = commands.add_parser("grade")
     check.add_argument("answer", type=Path)

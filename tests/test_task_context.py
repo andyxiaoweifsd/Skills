@@ -104,8 +104,12 @@ class AbilityTests(unittest.TestCase):
 
     def test_reuse_cannot_replace_independent_work_or_actual_execution(self):
         index = rules.render("skills")
-        for item in ("独立复核", "只读入口不算调用", "实际验证", "输入变化", "职责相同只调用一次"):
-            self.assertIn(item, index)
+        # Match the complete safeguards, including the conditions for deduplication.
+        for item in ("同任务、阶段、版本、验收点、输入及职责一致只调用一次",
+                     "不同方向、独立复核、设计与实测分别保留", "仅读入口不算调用",
+                     "设计与实测分开", "注明未独立复核", "输入变化或缺证时重查受影响项"):
+            with self.subTest(safeguard=item):
+                self.assertIn(item, index)
 
 
 class EvidenceTests(ProjectFixture):

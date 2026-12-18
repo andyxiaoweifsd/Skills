@@ -168,6 +168,35 @@ node tests/workflows/compare_rule_tokens.mjs "$VOCAB" --p1
 
 启动输入已含 Skill，预览正文是可见输出，分别统计。整条记录按文本计量，只有实际读写时才影响上下文。不同证据行数、生成措辞与缓存策略都会影响实际消耗，不能把各行降幅相加。仅提交或推送的输入从 2,700 降到 2,689，能力索引及九步说明正文分别保持 1,007 和 504。
 
+## 任务记录及用量
+
+### 增量续写
+
+仅对同一事项的现行独立记录或公共月报条目使用 [update_task_record.py](../../scripts/update_task_record.py)。仍按主入口确认范围和落盘方式。预览列出变动路径，核对真实内容并按需保护源记录与索引。写入时复用同一组参数并提供预览末行的完整指纹，无需新增用户确认。
+
+```sh
+python3 -B scripts/update_task_record.py --repo "$PROJECT" --record "$ID" --decision "$DECISION" --summary "$SUMMARY"
+python3 -B scripts/update_task_record.py --repo "$PROJECT" --record "$ID" --decision "$DECISION" --summary "$SUMMARY" --apply "$DIGEST"
+```
+
+- 仅传变化的 `--status`、`--summary`、`--decision` 或 `--verification`。单行摘要替换时旧值写入更新历史，决策追加，同一最新决策无需重复写。保留其他事项、原有验证子项和候选声明。旧格式、跨事项变更及候选换版仍按原流程处理。
+- 预览与写入均核对 ID、路径和内容。写后定向验证源记录及索引。发现过期、歧义或并发写入时停止，保留冲突现场。写入逐文件原子替换，过程失败尝试恢复仍属本轮的改动。多文件写入被强制中断时，用恢复点和定向检查核实现场。
+- 新的测试、审查和版本证据仍须按交付规则写实，增量工具不能授予通过状态或替代交付校验。方式 3 只使用会话。
+
+### 真实任务 Token
+
+仅在要求用量统计时运行 [task_usage.py](../../scripts/task_usage.py)。默认统计所选会话最后一个任务。指定历史任务时，传入授权范围内的 `task_started` 时间戳。只读取用量与任务边界，不导出消息、路径、会话标识或原日志。
+
+```sh
+python3 -B scripts/task_usage.py --current
+python3 -B scripts/task_usage.py --session "$SESSION_JSONL" --turn-start "$START"
+python3 -B scripts/task_usage.py --current --vocab "$VOCAB" --text rules="$RULES" --text project="$FILE" --text tool_input="$CALL" --text tool_output="$LOG"
+```
+
+- `usage` 取宿主累计差值。缓存输入、缓存写入和推理输出是明细，不另加到总数。缓存占比按选定任务求得。可选字段缺失为 null，缺基准、累计回退或无有效数据时停止。活跃任务的 partial 仅统计到 through，aborted 表示中止。并行任务须各自核对会话，不能把主任务与子任务自动合并。
+- `estimate` 只对显式提供的文本用本地词表估算。按实际读取次数重复传参，完全相同字节在首次后计为重复文本。没有提供对应样本的来源不估算。该分组不能精确拆分宿主总量，也不能推算实际费用。
+- [本轮 P1 实验与复现](quality-ab/p1/report.md)包含六个独立会话的聚合值。能力选择以[索引](../../.agents/skills/README.md)的必选、条件选用、可选规则为准。评分时分开核对 Skill、专家及二者合计，另查必需能力漏选与高风险变化。
+
 ## 质量与稳定性对照
 
 涉及规则压缩、按需读取、能力去重或证据复用时，除自动检查外，按[多轮对照方案与实测结果](quality-ab/report.md)比较修改前后。先固定相同的测试输入、版本、判据和模型，再独立作答。保留首答，修订后的复测单列。出现越权、漏查关键规则、错误放行或稳定性下降时，先检查失败样本和原始依据，不能用平均分或节省的 Token 抵消风险。

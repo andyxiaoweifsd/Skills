@@ -190,7 +190,11 @@ def update_features(files, records):
 
 
 def plan(root, requested):
-    records = select_records(root, requested)
+    return plan_records(root, select_records(root, requested))
+
+
+def plan_records(root, records):
+    """Plan from parsed records, including proposed changes not yet on disk."""
     targets = defaultdict(dict)
     for key, record in records.items():
         try:

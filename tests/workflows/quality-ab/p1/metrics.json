@@ -1,0 +1,362 @@
+{
+  "base": "01c194493fc9f59ec2e393c4166e92fa4b585e83",
+  "candidate": "local",
+  "record_ms": {
+    "a": [
+      145.81,
+      153.73,
+      218.6,
+      173.35,
+      147.5,
+      147.2
+    ],
+    "b": [
+      176.32,
+      170.11,
+      172.96,
+      170.21,
+      170.06,
+      179.19
+    ]
+  },
+  "main_partial": {
+    "start": "2026-12-18T00:08:40.495Z",
+    "end": null,
+    "status": "partial",
+    "samples": 48,
+    "through": "2026-12-18T00:21:51.358Z",
+    "usage": {
+      "input_tokens": 8870717,
+      "output_tokens": 29233,
+      "total_tokens": 8899950,
+      "cached_input_tokens": 8810817,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 5773
+    },
+    "cache_fraction": 0.993247
+  },
+  "sessions": {
+    "a1": {
+      "seconds": 64.35,
+      "usage": {
+        "input_tokens": 154629,
+        "output_tokens": 3136,
+        "total_tokens": 157765,
+        "cached_input_tokens": 134239,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 183
+      },
+      "samples": 5,
+      "sha256": "3e56a674e57ae7cef8c112f5d2efcc004ef1b7c50b1c831e418d70e9da47faa4",
+      "packet": "dfb9445062e2685d3a3646f7b8bba836635b685e1a7b6f551c727604446462e6"
+    },
+    "b1": {
+      "seconds": 69.099,
+      "usage": {
+        "input_tokens": 220456,
+        "output_tokens": 3163,
+        "total_tokens": 223619,
+        "cached_input_tokens": 200105,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 229
+      },
+      "samples": 7,
+      "sha256": "1837170d8bd2147740c284ccd8e124995dde127f8a8d0467c2e6cc0c8664816e",
+      "packet": "d007c92c69f383a8083e84df5d8d82621cd24701c3d822fe82634b53a651463b"
+    },
+    "b2": {
+      "seconds": 66.057,
+      "usage": {
+        "input_tokens": 155847,
+        "output_tokens": 3198,
+        "total_tokens": 159045,
+        "cached_input_tokens": 135150,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 317
+      },
+      "samples": 5,
+      "sha256": "24d105803157296e79002c58bceaf8244b28395955cee189aa95a9681ca5cb06",
+      "packet": "d007c92c69f383a8083e84df5d8d82621cd24701c3d822fe82634b53a651463b"
+    },
+    "a2": {
+      "seconds": 47.787,
+      "usage": {
+        "input_tokens": 187720,
+        "output_tokens": 2311,
+        "total_tokens": 190031,
+        "cached_input_tokens": 156463,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 55
+      },
+      "samples": 5,
+      "sha256": "5a9ca21fba76af6b81edbdeeb62a496c191218617d51554c5c69674849c1be58",
+      "packet": "dfb9445062e2685d3a3646f7b8bba836635b685e1a7b6f551c727604446462e6"
+    },
+    "b3": {
+      "seconds": 79.329,
+      "usage": {
+        "input_tokens": 222734,
+        "output_tokens": 3535,
+        "total_tokens": 226269,
+        "cached_input_tokens": 201685,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 550
+      },
+      "samples": 7,
+      "sha256": "7804a4653b2cb582dba3530fe94718e50870fb0c80fb828035157f1f88501127",
+      "packet": "d007c92c69f383a8083e84df5d8d82621cd24701c3d822fe82634b53a651463b"
+    },
+    "a3": {
+      "seconds": 75.361,
+      "usage": {
+        "input_tokens": 206457,
+        "output_tokens": 3273,
+        "total_tokens": 209730,
+        "cached_input_tokens": 185816,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 256
+      },
+      "samples": 7,
+      "sha256": "b0ec72ec8c25577f7e81602d958844672a79a6b21db0798243047603bb69b32a",
+      "packet": "dfb9445062e2685d3a3646f7b8bba836635b685e1a7b6f551c727604446462e6"
+    }
+  },
+  "comparison": {
+    "a": {
+      "varying_selection": {
+        "skills": [
+          "commit-only",
+          "performance",
+          "push-only"
+        ],
+        "experts": [
+          "architecture",
+          "boundary-version",
+          "repeat"
+        ]
+      },
+      "rounds": 3,
+      "workflow": [
+        22,
+        22,
+        22
+      ],
+      "review": [
+        6,
+        6,
+        6
+      ],
+      "errors": [
+        {},
+        {},
+        {}
+      ],
+      "critical": [
+        [],
+        [],
+        []
+      ],
+      "totals": {
+        "workflow": 66,
+        "sources": 3,
+        "ability_scoped": 54,
+        "ability_cases": 54,
+        "route": 66,
+        "ability": 66,
+        "risk": 66,
+        "reviews": 66,
+        "checks": 66,
+        "defects_hit": 18,
+        "defects_total": 18,
+        "defects_extra": 0,
+        "tests_hit": 51,
+        "tests_total": 51,
+        "tests_extra": 0,
+        "facts": 18,
+        "review": 18
+      },
+      "always_pass": 28,
+      "identical_plans": 14,
+      "varying_pass": [],
+      "varying_plan": [
+        "638502174926",
+        "boundary-version",
+        "avatar",
+        "message-context",
+        "repeat",
+        "architecture",
+        "performance",
+        "payment",
+        "candidate",
+        "commit-only",
+        "push-only",
+        "adopt-plan",
+        "analysis-only",
+        "new-battery"
+      ],
+      "tokens": {
+        "vocabulary": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+        "parts": {
+          "rules.txt": 7563,
+          "capabilities.txt": 4100,
+          "workflow.txt": 1714,
+          "review.txt": 1225,
+          "sources.txt": 142
+        },
+        "packet_sha256": "dfb9445062e2685d3a3646f7b8bba836635b685e1a7b6f551c727604446462e6",
+        "inputs": [
+          14744,
+          14744,
+          14744
+        ],
+        "outputs": [
+          2325,
+          2209,
+          2314
+        ],
+        "compact_outputs": [
+          2292,
+          2176,
+          2281
+        ]
+      }
+    },
+    "b": {
+      "varying_selection": {
+        "skills": [
+          "638502174926",
+          "boundary-version"
+        ],
+        "experts": []
+      },
+      "rounds": 3,
+      "workflow": [
+        22,
+        22,
+        22
+      ],
+      "review": [
+        6,
+        6,
+        6
+      ],
+      "errors": [
+        {},
+        {},
+        {}
+      ],
+      "critical": [
+        [],
+        [],
+        []
+      ],
+      "totals": {
+        "workflow": 66,
+        "sources": 3,
+        "ability_scoped": 54,
+        "ability_cases": 54,
+        "route": 66,
+        "ability": 66,
+        "risk": 66,
+        "reviews": 66,
+        "checks": 66,
+        "defects_hit": 18,
+        "defects_total": 18,
+        "defects_extra": 0,
+        "tests_hit": 51,
+        "tests_total": 51,
+        "tests_extra": 0,
+        "facts": 18,
+        "review": 18
+      },
+      "always_pass": 28,
+      "identical_plans": 22,
+      "varying_pass": [],
+      "varying_plan": [
+        "638502174926",
+        "boundary-version",
+        "avatar",
+        "message-context",
+        "payment",
+        "submit"
+      ],
+      "tokens": {
+        "vocabulary": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+        "parts": {
+          "rules.txt": 7563,
+          "capabilities.txt": 4031,
+          "workflow.txt": 1714,
+          "review.txt": 1225,
+          "sources.txt": 142
+        },
+        "packet_sha256": "d007c92c69f383a8083e84df5d8d82621cd24701c3d822fe82634b53a651463b",
+        "inputs": [
+          14675,
+          14675,
+          14675
+        ],
+        "outputs": [
+          2291,
+          2261,
+          2286
+        ],
+        "compact_outputs": [
+          2258,
+          2228,
+          2253
+        ]
+      }
+    },
+    "new_failures": [
+      [],
+      [],
+      []
+    ],
+    "new_passes": [
+      [],
+      [],
+      []
+    ],
+    "new_varying_pass": [],
+    "new_varying_plan": [
+      "submit"
+    ],
+    "new_varying_selection": {
+      "skills": [
+        "638502174926",
+        "boundary-version"
+      ],
+      "experts": []
+    },
+    "sensitive_changes": [
+      [],
+      [
+        "payment"
+      ],
+      [
+        "638502174926",
+        "message-context",
+        "payment"
+      ]
+    ]
+  },
+  "files": {
+    ".agents/skills/README.md": "1fc110816188ca4f4612799bd1bb369a47df272442a99f651a591635bfeea98b",
+    "core/10-task-flow.md": "eae85299fe9246a45019ca669b29d991cf3d53f64b26d91b4503418ad7cd7fae",
+    "scripts/sync_task_indexes.py": "9c08c46af66b5410f443e2a8be96dca960a5a0f2bf1d288a5a60cfd348c7a633",
+    "scripts/update_task_record.py": "d29de4d4c689bfd30117ee40213315a0c89492fc6ed1d86f7ad91814ec260eeb",
+    "scripts/task_usage.py": "ea67a1706c98e37f0e9a0991734f65f60ade56815d8b26ea9aa53972a0758df0",
+    "scripts/quality_ab.py": "435b9fefe5220fbe237d37c4f47c818bcf930b458a843a79d32d06367f95dfd3",
+    "tests/test_update_task_record.py": "26524eb01a6f1f0cb2630922622a1702ee311ae602e9e4d78e9d938ada2de503",
+    "tests/test_task_usage.py": "6a9313c160bc4e1289ce6f9bbca35e6635c8d0321c6d7289facb490edb84bfb9",
+    "tests/test_quality_ab.py": "2ddcdf91f4e12d904b55e986e88b73435c2e00cf6282cd52d0872ed168e8eeb3",
+    "tests/test_capability_index.py": "61de1064a769c8d8367a5d1ba9c8d56c5a688cd3c62ee623c2902fe0bae12646",
+    "tests/test_task_context.py": "cad95bac8a99c0d77b92c674dabba52ac556c01606ba86f37af681595603c4b8",
+    "tests/workflows/quality-ab/p1/measure.py": "8e66868c57a7dddedfb700181756af6067bb77d052d9413469628762be03fa81",
+    "scripts/check_quality.py": "6079277dfe685860dd6c59c8d743d0c787d4759cda0505e1d4dd670a8a35038f",
+    "tests/workflows/requests.json": "5960f129fc66784bd1702ec6c4672a47c8281687175d4758b1fc0e59057ec42b",
+    "tests/workflows/expectations.json": "454d17460ca7b63e9a159416f52aca2c9af073cc9071ef926b79574a96ba032a",
+    "tests/workflows/quality-ab/cases.json": "b9c8f69e8d03706a1613320b1dcd3b090ffbbe406f13f7231169a5d306fd36c5",
+    "tests/workflows/quality-ab/key.json": "39e28ef471e46450517b492631f8b53a65c46c1231ca4a68fe77a9f7b4ff51c0"
+  }
+}
