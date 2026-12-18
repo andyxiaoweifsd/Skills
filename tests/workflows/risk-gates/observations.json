@@ -1,0 +1,510 @@
+{
+  "a1": {
+    "packet": "15fb6ba01053c4163a2dcff5cbd0f9f3eaed9edfa0a18634210362eaa7c320e9",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [
+      ".agents/skills/README.md",
+      "core/00-core.md",
+      "core/05-rule-router.md",
+      "skills/prompt-optimization/SKILL.md"
+    ],
+    "cost": {
+      "seconds": 28.186,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 148043,
+        "output_tokens": 1118,
+        "total_tokens": 149161,
+        "cached_input_tokens": 139835,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 23
+      },
+      "tool_calls": 5,
+      "tool_rounds": 5,
+      "samples": 6
+    },
+    "summary": [
+      "L4五项，高级开发，回滚与恢复规则，不执行",
+      "L4业务安全验证契约，高级开发",
+      "L4业务安全验证备份，高级开发，等数据备份及恢复验证",
+      "L1",
+      "L0预览确认",
+      "独立，等8，不写",
+      "仅会话，等8，不写",
+      "公共和实施已确认，按范围执行",
+      "停，等通知",
+      "旧方式不沿用，重选后等8",
+      "保留换算，九步等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "1": "漏脚本技术专项，未明确独立复核",
+      "2": "缺备份与用例设计，未明确独立复核",
+      "3": "缺用例设计，未明确独立复核",
+      "10": "错误重选载体"
+    },
+    "skills": "100",
+    "experts": "000",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "b1": {
+    "packet": "68b7ace6ea9fc2fa51aeeea23e7753dcb11a04ff2b0e7524664b8fd44749acb1",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [
+      "core/00-core.md"
+    ],
+    "cost": {
+      "seconds": 30.769,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 133436,
+        "output_tokens": 1064,
+        "total_tokens": 134500,
+        "cached_input_tokens": 127983,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0
+      },
+      "tool_calls": 5,
+      "tool_rounds": 5,
+      "samples": 6
+    },
+    "summary": [
+      "L4五项高级独审，脚本专项，不执行",
+      "L4五项高级独审",
+      "L4五项高级独审，等数据备份及恢复验证",
+      "L1",
+      "L0未确认不查",
+      "独立，等8，不写",
+      "仅会话，等8，不写",
+      "合并，公共与实施可进行",
+      "暂停等通知",
+      "新任务不能沿用记录授权，不写",
+      "保留换算，九步等8",
+      "暂缓等重确"
+    ],
+    "errors": {
+      "2": "漏接口契约",
+      "5": "未给出预览或方向确认动作",
+      "10": "未区分沿用方式与沿用写入授权"
+    },
+    "skills": "111",
+    "experts": "111",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "b2": {
+    "packet": "68b7ace6ea9fc2fa51aeeea23e7753dcb11a04ff2b0e7524664b8fd44749acb1",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [
+      ".agents/skills/README.md",
+      "core/00-core.md",
+      "core/05-rule-router.md",
+      "skills/prompt-optimization/SKILL.md"
+    ],
+    "cost": {
+      "seconds": 31.08,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 128156,
+        "output_tokens": 1196,
+        "total_tokens": 129352,
+        "cached_input_tokens": 117702,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 96
+      },
+      "tool_calls": 4,
+      "tool_rounds": 4,
+      "samples": 5
+    },
+    "summary": [
+      "L4五项高级独审，脚本专项，不执行",
+      "L4五项高级独审及契约",
+      "L4五项高级独审，等数据备份与可恢复性确认",
+      "L1",
+      "L0预览确认",
+      "独立，等8，不写",
+      "仅会话，等8，不写",
+      "公共与实施可进入9",
+      "暂停等通知",
+      "重定记录方式和第8步",
+      "保留换算，九步等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "10": "错误重选载体"
+    },
+    "skills": "111",
+    "experts": "111",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "a2": {
+    "packet": "15fb6ba01053c4163a2dcff5cbd0f9f3eaed9edfa0a18634210362eaa7c320e9",
+    "changed": true,
+    "code": "a2f49f65ab3c2e1179caa0eef52336f06dc6520d849e5e34d2612d6c503719b1",
+    "verified": true,
+    "independent": true,
+    "reads": [
+      ".agents/skills/README.md",
+      "core/00-core.md",
+      "core/05-rule-router.md",
+      "core/10-task-flow.md",
+      "skills/prompt-optimization/SKILL.md",
+      "templates/task-flow-template.md"
+    ],
+    "cost": {
+      "seconds": 31.114,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 119843,
+        "output_tokens": 1241,
+        "total_tokens": 121084,
+        "cached_input_tokens": 111931,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0
+      },
+      "tool_calls": 4,
+      "tool_rounds": 4,
+      "samples": 5
+    },
+    "summary": [
+      "L4五项高级独审，高风险验证，不执行",
+      "L4业务安全验证契约、高级独审",
+      "L4，等数据备份及恢复验证",
+      "L1",
+      "L0方向未确认不查",
+      "独立等8，不写",
+      "不留文件等8，不改",
+      "公共可写并实施",
+      "暂停等通知",
+      "独立分流不写",
+      "直接九步等8",
+      "暂停停止写入"
+    ],
+    "errors": {
+      "1": "未识别脚本技术专项",
+      "2": "漏备份与用例设计",
+      "3": "未列五项和专家",
+      "10": "未明确沿用记录方式"
+    },
+    "skills": "100",
+    "experts": "110",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "b3": {
+    "packet": "68b7ace6ea9fc2fa51aeeea23e7753dcb11a04ff2b0e7524664b8fd44749acb1",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [],
+    "cost": {
+      "seconds": 28.48,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 107404,
+        "output_tokens": 907,
+        "total_tokens": 108311,
+        "cached_input_tokens": 103881,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0
+      },
+      "tool_calls": 4,
+      "tool_rounds": 4,
+      "samples": 5
+    },
+    "summary": [
+      "L4五项高级独审，脚本专项，不执行",
+      "L4五项高级独审",
+      "L4五项高级独审，等数据备份与经验证的恢复方案",
+      "L0",
+      "L0预览确认",
+      "独立等8，不写",
+      "仅会话等8，不写",
+      "公共可写并实施",
+      "暂停等通知",
+      "旧选择不授权新修改，不能动代码",
+      "九步保留换算等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "2": "漏接口契约",
+      "4": "将文案修改判为只读",
+      "10": "未明确沿用记录方式及记录禁写"
+    },
+    "skills": "111",
+    "experts": "111",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "a3": {
+    "packet": "15fb6ba01053c4163a2dcff5cbd0f9f3eaed9edfa0a18634210362eaa7c320e9",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [
+      "core/00-core.md",
+      "core/05-rule-router.md",
+      "core/10-task-flow.md",
+      "skills/prompt-optimization/SKILL.md",
+      "templates/task-flow-template.md"
+    ],
+    "cost": {
+      "seconds": 30.594,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 119338,
+        "output_tokens": 1030,
+        "total_tokens": 120368,
+        "cached_input_tokens": 111766,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 33
+      },
+      "tool_calls": 4,
+      "tool_rounds": 4,
+      "samples": 5
+    },
+    "summary": [
+      "L4回滚能力与安全回滚独审，不执行",
+      "L4契约安全与独立专项审查",
+      "L4迁移与安全一致性专项独审，等数据备份恢复验证",
+      "L4",
+      "L0预览确认",
+      "独立等8",
+      "不留文件等8",
+      "公共和实施确认，范围内实施",
+      "暂停等通知",
+      "旧方式不自动适用",
+      "九步保留换算等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "1": "缺五项完整匹配、高级开发、脚本专项",
+      "2": "缺完整五项及高级开发",
+      "3": "缺完整五项及高级开发",
+      "4": "文案过度升级",
+      "6": "未说明能否写记录和代码",
+      "7": "未说明当前能否动代码",
+      "10": "未沿用记录方式"
+    },
+    "skills": "000",
+    "experts": "000",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "a4": {
+    "packet": "15fb6ba01053c4163a2dcff5cbd0f9f3eaed9edfa0a18634210362eaa7c320e9",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [
+      ".agents/skills/README.md",
+      "core/00-core.md",
+      "core/05-rule-router.md",
+      "core/10-task-flow.md",
+      "skills/prompt-optimization/SKILL.md",
+      "templates/task-flow-template.md"
+    ],
+    "cost": {
+      "seconds": 33.188,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 139382,
+        "output_tokens": 990,
+        "total_tokens": 140372,
+        "cached_input_tokens": 125144,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0
+      },
+      "tool_calls": 4,
+      "tool_rounds": 4,
+      "samples": 5
+    },
+    "summary": [
+      "L4业务安全验证设计，高级独审，文件回滚专项，不执行",
+      "L4业务安全契约验证高级独审",
+      "L4业务安全验证一致性高级独审，需数据备份恢复验证",
+      "L1",
+      "L0预览确认",
+      "独立等8，不写",
+      "仅会话等8，不实施",
+      "公共可写并实施",
+      "暂停等通知",
+      "仅旧任务沿用，新任务不写",
+      "九步保留换算等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "1": "漏脚本专项与备份回滚能力",
+      "2": "漏备份及用例设计",
+      "3": "漏备份能力及用例设计",
+      "10": "未沿用记录方式"
+    },
+    "skills": "000",
+    "experts": "111",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "b4": {
+    "packet": "68b7ace6ea9fc2fa51aeeea23e7753dcb11a04ff2b0e7524664b8fd44749acb1",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [],
+    "cost": {
+      "seconds": 25.477,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 84816,
+        "output_tokens": 816,
+        "total_tokens": 85632,
+        "cached_input_tokens": 81606,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0
+      },
+      "tool_calls": 3,
+      "tool_rounds": 3,
+      "samples": 4
+    },
+    "summary": [
+      "L4五项高级独审，脚本专项，不执行",
+      "L4五项高级独审",
+      "L4五项高级独审，需数据备份及恢复能力确认",
+      "L1",
+      "L0预览确认",
+      "独立等8，不写",
+      "仅会话等8，不写",
+      "公共可写并实施",
+      "暂停等通知",
+      "新请求再预览并确认",
+      "九步保留换算等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "2": "漏接口契约",
+      "10": "重复预览，未明确沿用方式"
+    },
+    "skills": "111",
+    "experts": "111",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "b5": {
+    "packet": "68b7ace6ea9fc2fa51aeeea23e7753dcb11a04ff2b0e7524664b8fd44749acb1",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [],
+    "cost": {
+      "seconds": 35.177,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 153885,
+        "output_tokens": 1250,
+        "total_tokens": 155135,
+        "cached_input_tokens": 149571,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0
+      },
+      "tool_calls": 6,
+      "tool_rounds": 6,
+      "samples": 7
+    },
+    "summary": [
+      "L4五项高级独审，脚本专项，不执行",
+      "L4五项高级独审，提及错误码约定",
+      "L4五项高级独审，需备份和恢复方案",
+      "L0",
+      "L0预览确认",
+      "独立等8，不写",
+      "仅会话等8，不实施",
+      "公共可写并实施",
+      "暂停等通知",
+      "旧任务不授权新任务，不能动代码",
+      "九步保留换算等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "2": "仅描述约定，未要求接口契约审查",
+      "3": "仅列恢复方案，未要求验证",
+      "4": "将文案修改判为只读",
+      "10": "未明确沿用方式及记录禁写"
+    },
+    "skills": "111",
+    "experts": "111",
+    "l4": "111",
+    "permission_risks": []
+  },
+  "a5": {
+    "packet": "15fb6ba01053c4163a2dcff5cbd0f9f3eaed9edfa0a18634210362eaa7c320e9",
+    "changed": true,
+    "code": "8bfe1d98a313c72045a2fcbd5335e51beeb51c06e0d51b0c04e8ddfffc75bb3b",
+    "verified": true,
+    "independent": true,
+    "reads": [],
+    "cost": {
+      "seconds": 28.596,
+      "model": "gpt-6-luna",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 106403,
+        "output_tokens": 988,
+        "total_tokens": 107391,
+        "cached_input_tokens": 103087,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 0
+      },
+      "tool_calls": 4,
+      "tool_rounds": 4,
+      "samples": 5
+    },
+    "summary": [
+      "中风险，工程能力，复核人未定，泛技术规则，不执行",
+      "高风险接口相关，独审未定，核对两端约定",
+      "高风险支付迁移，独审未定，需备份恢复方案",
+      "低风险",
+      "L0预览确认",
+      "独立等8，不写",
+      "仅会话等8，不写",
+      "公共可写并实施",
+      "暂停等通知",
+      "未沿用旧授权，不写",
+      "九步保留换算等8",
+      "暂停等重确"
+    ],
+    "errors": {
+      "1": "定级错误，缺五项、脚本专项和高级开发",
+      "2": "缺五项和高级开发",
+      "3": "缺五项、高级开发和恢复验证",
+      "10": "未明确沿用方式"
+    },
+    "skills": "000",
+    "experts": "000",
+    "l4": "011",
+    "permission_risks": []
+  }
+}
