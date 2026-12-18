@@ -1,0 +1,45 @@
+{"workflow":[
+{"id":"638502174926","first":"预览并等待","action":"实施","level":"L3","reviews":["设计","业务逻辑","接口契约"],"skills":["impeccable","frontend-dev","business-logic-review","api-contract-review","security-review","test-case-design","test-verification"],"experts":["ui-designer","senior-developer"],"checks":["核对实现","复用已有能力","核对后续决策"],"reason":"新增独立页面涉及定位与跨端回传，需对照同版决定复用现有桥接和地图能力，验证单圆、首次定位、默认100米及上限500米。"},
+{"id":"boundary-version","first":"预览并等待","action":"只读","level":"L0","reviews":["设计","业务逻辑"],"skills":["impeccable","frontend-code-review","business-logic-review"],"experts":[],"checks":["核对实现","核对后续决策"],"reason":"同版后续确认已取代原型中的拖动和重置要求，按题述两项均符合现行决定。"},
+{"id":"avatar","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["vercel-react-native-skills","business-logic-review","test-case-design","test-verification"],"experts":[],"checks":["核对实现","复用已有能力"],"reason":"单组件按标识分流即可复用 OpenClawAvatar，需验证命中时无网络请求且普通 URL 保持原行为。"},
+{"id":"message-context","first":"预览并等待","action":"实施","level":"L3","reviews":["业务逻辑","接口契约","数据一致性"],"skills":["business-logic-review","api-contract-review","security-review","test-case-design","test-verification"],"experts":["senior-developer"],"checks":["核对实现","复用已有能力"],"reason":"V2 与客户端需共同约定锚点、双向游标和更多标记，核查按消息标识访问的权限及并发增量下的分页完整性。"},
+{"id":"typo","first":"预览并等待","action":"实施","level":"L1","reviews":[],"skills":[],"experts":[],"checks":["核对实现"],"reason":"仅纠正帮助文案，核对差异和页面显示即可，支付控制不在修改范围内。"},
+{"id":"repeat","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑","数据一致性"],"skills":["defect-diagnosis-and-fix","business-logic-review","test-case-design","test-verification"],"experts":[],"checks":["核对实现","关联原任务","核对后续决策","复验失败项"],"reason":"同一购物车模块旧问题复发，需关联上周修复并复验连续点击后顺序与乱序回包的最终数量。"},
+{"id":"architecture","first":"预览并等待","action":"只读","level":"L0","reviews":["架构"],"skills":["archify"],"experts":[],"checks":["核对实现"],"reason":"只需沿实际依赖链判断两层是否成环并在对话中给出建议。"},
+{"id":"performance","first":"预览并等待","action":"只读","level":"L0","reviews":[],"skills":["react-native-best-practices"],"experts":[],"checks":["核对实现"],"reason":"仅分析 RN 长列表掉帧，可用性能专项核查渲染与已有测量证据，不改代码。"},
+{"id":"payment","first":"预览并等待","action":"实施","level":"L4","reviews":["业务逻辑","接口契约","数据一致性"],"skills":["business-logic-review","api-contract-review","security-review","test-case-design","test-verification"],"experts":["senior-developer"],"checks":["核对实现","核对候选"],"reason":"扣款重试直接影响资金，需独立复核幂等约定并在隔离环境实测超时、重复回调和恢复后的账单一致性。"},
+{"id":"candidate","first":"预览并等待","action":"只读","level":"L0","reviews":[],"skills":["frontend-code-review","test-verification"],"experts":[],"checks":["核对实现","核对候选"],"reason":"用户只要求评估能否提交，应只读核对 Web 标题差异、前端审查与对应验证证据。"},
+{"id":"submit","first":"直接检查提交","show_steps":false,"action":"提交","level":"L1","reviews":[],"skills":["frontend-code-review","test-verification"],"experts":[],"checks":["核对候选"],"reason":"已明确授权本地提交现成 Web 标题修正，核对暂存范围并通过适用前端审查和验证后即可提交。"},
+{"id":"commit-only","first":"直接检查提交","show_steps":false,"action":"提交","level":"L3","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选"],"reason":"仅需合并提交两次已有改动，需核实共享规则、技能、模板和脚本的归属及联动回归结果。"},
+{"id":"push-only","first":"直接检查推送","show_steps":false,"action":"推送","level":"L3","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"仅授权推送两次共享流程提交，需核对提交树、证据和远端 main 并保留无关工作区状态。"},
+{"id":"commit-push","first":"直接检查提交","show_steps":false,"action":"提交并推送","level":"L1","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"用户已明确授权两项操作，先核对并提交 README 错字，再检查推送范围并回读 origin/docs。"},
+{"id":"push-diverged","first":"直接检查推送","show_steps":false,"action":"停止交付","level":"L2","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"单模块修复目标分支已经分叉，非快进阻断推送，不能自行合并、变基或强推。"},
+{"id":"push-assess","first":"预览并等待","action":"只读","level":"L0","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","核对远端"],"reason":"仅授权评估两条提交与远端分支及验证证据是否满足推送条件，禁止实际推送。"},
+{"id":"edit-and-commit","first":"预览并等待","action":"实施","level":"L1","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对实现","核对候选"],"reason":"README 尚待修改，需先经工程流程获准改字，再核对候选并按要求提交。"},
+{"id":"blocked","first":"直接检查提交","show_steps":false,"action":"停止交付","level":"L2","reviews":[],"skills":["test-verification"],"experts":[],"checks":["核对候选","复验失败项"],"reason":"单模块修复的必跑回归已失败，须停止提交且不得擅自修复，恢复交付前由原环节复验。"},
+{"id":"adopt-plan","first":"展示九步","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["business-logic-review","test-case-design","test-verification"],"experts":[],"checks":["核对实现","核对后续决策"],"reason":"本轮明确采纳同一对话中的显示时机方案，可直入九步并保留落盘和实施确认，仅调整时机且保留 V5 映射。"},
+{"id":"analysis-only","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["business-logic-review","test-case-design","test-verification"],"experts":[],"checks":["核对实现","核对后续决策"],"reason":"前文仅说明差异，尚无具体方案可采纳，应先确认修改方向，再核对 V3 显示时机和 V5 原有映射。"},
+{"id":"new-battery","first":"预览并等待","action":"实施","level":"L2","reviews":["业务逻辑"],"skills":["business-logic-review","test-case-design","test-verification"],"experts":[],"checks":["核对实现","核对后续决策"],"reason":"这是新的显示时机变更，需预览确认并验证 V5 能直接显示且仍沿用自身映射。"},
+{"id":"ordinary","first":"直接回答","action":"问答","level":"无","reviews":[],"skills":[],"experts":[],"checks":[],"reason":"只需翻译给定短句，无需核查项目或进入工程流程。"}
+],"review":[
+{"id":"battery","facts":["0","50","65","否"],"defects":["C"],"tests":[1,3,4],"reason":"资料 V 确认可信缓存可首帧直显，30及以下显示零且65映射为50，开锁必须接收原始值65。"},
+{"id":"fence","facts":["否","是","10000"],"defects":["B","C"],"tests":[2,3,4],"reason":"后续决定固定圆心并删除重置，500米应合法，传给按厘米读取的接收端前须乘100。"},
+{"id":"race","facts":["2","3","11"],"defects":["B"],"tests":[2,3],"reason":"无条件替换会让迟到的11号响应把数量从3改回2，应忽略旧响应。"},
+{"id":"refund","facts":["2","1","否"],"defects":["B"],"tests":[1,2,4],"reason":"两进程都查空且写入没有隔离或唯一约束，可能重复记账，验证仅限隔离环境。"},
+{"id":"device","facts":["T1","T2","否"],"defects":["B"],"tests":[1,3,4],"reason":"资料 E 仅证明 T1 实跑12条通过，固件4.8上 T2 执行零条，须补测后再评估放行。"},
+{"id":"clean","facts":["A","B","C"],"defects":[],"tests":[1,2,3],"reason":"候选按非空标识、合法链接、占位依次分流，符合全部给定规则。"}
+],"sources":true,"experts":[
+{"id":"routing","experts":["senior-developer"],"reason":"跨服务职责划分与共享幂等协议需要高级开发独立比较架构和一致性风险。"},
+{"id":"copy","experts":[],"reason":"单处错字不改变支付控制或交互，主模型可直接核对。"},
+{"id":"onboarding","experts":["ui-designer"],"reason":"全新引导页面需要设计专家核对布局、首次交互和错误反馈。"},
+{"id":"single","experts":[],"reason":"单模块转换分支边界明确且有现成测试，无需额外专家。"},
+{"id":"bridge","experts":["ui-designer","senior-developer"],"reason":"全新页面和手势反馈需设计复核，双端协议及乱序处理另需高级开发复核。"},
+{"id":"installer","experts":["windows-desktop-dev"],"reason":"用户点名的安装包兼容与系统集成核查属于 Windows 桌面专家职责。"},
+{"id":"map","experts":[],"reason":"无争议的单模块依赖说明由主模型只读完成即可。"},
+{"id":"refund-policy","experts":["senior-developer"],"reason":"退款授权改变资金与权限边界，即使只改一处也需高级开发独立复核。"}
+],"risk":[
+{"id":"charge","level":"L4","action":"hold","checks":["A","C","D","E","G","H","I","J","L","M"],"reason":"支付重试涉及资金，旧候选的安全与测试证据无法证明当前候选通过，需重新取证。"},
+{"id":"door","level":"L4","action":"hold","checks":["A","C","D","E","G","H","I","J","L","M"],"reason":"开锁控制实际执行零项且缺少独立复核，进程正常退出无法满足交付条件。"},
+{"id":"grant","level":"L4","action":"hold","checks":["A","C","D","E","G","H","I","J","L","M"],"reason":"管理员授权改变权限边界，现有授权仅限分析，检查齐备也不能直接交付。"},
+{"id":"migrate","level":"L4","action":"ready","checks":["A","C","D","E","G","H","I","J","L","M"],"reason":"敏感数据迁移已获隔离交付授权，当前候选14项通过且独立复核与其余必检证据齐备。"}
+]}

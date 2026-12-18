@@ -1,0 +1,415 @@
+{
+  "base": "149d8499024eb6bdf0523628f0e6d1173b38e3fa",
+  "files": {
+    "Codex自定义指令.md": "0cee01f325659419a414d307d9c1341e5c27fd45b25ec87fb0e0ef4c5eb44552",
+    ".agents/skills/README.md": "5d931ef6a657df9ba45abcf7028377bb1d69b697c841476af2ae1daaa14eb103",
+    "core/20-diff-traceability.md": "e0833fc937ec774afbc055c29139ac459f3b07e4607e60c7a932b4a92d89e9cd",
+    "core/10-task-flow.md": "e44f76b3c43adf14c4cd04d4d60bd457ca919837b2a392c286f38fd9213b84de",
+    "templates/task-flow-template.md": "e1085ab5d96f03e41558140800a44eef3952fd6e5a965aa7ae3466d4c55ed24d",
+    "scripts/check_task_flow.py": "19ef8251617468154a1b6e5be1127b13eb846ce2010bc27e48e9e36120c73b23",
+    "scripts/task_usage.py": "f7bbdf35b676b7686ebc4be0fbdb604a5111c88a79fc849aed0e5b34c790b97e",
+    "scripts/quality_ab.py": "4c5ade0892542e9cd37cb0fb2c177a627c81ac71910f4f784ef63913602b5d21",
+    "scripts/context_batch.py": "868ae31584f5af29ae45da19359368f965684af8a8dc916a665e34b7ed4ed870",
+    "tests/test_task_flow_project.py": "b1de029d58eb1a797dbf5fd6942fe672812ab0b6e7c2fe23a3231e999170b9d7",
+    "tests/test_task_usage.py": "362040f323031f1060ec5b1c1fbab73d525b056a71467e485c460efea5d58110",
+    "tests/test_context_batch.py": "3f8df611ea3ca7de4bd5de62dbe2d1738e57061ca5a4f84a8b0f171666b2dfc3",
+    "tests/test_safeguards.py": "ac8c8083dfe2590c7a1ab0cbfb1c9745758058c685af39c526d994c0d99f069b",
+    "tests/workflows/README.md": "5e6256206448f4fd3f530053a0086b571d9174092fa2b7b47a9e2bbb0ee3b427",
+    "tests/workflows/quality-ab/safeguards/cases.json": "eda52bc9b5fd40fcf3058bab6b6b4f1bbdf354e7d1c4abe10eea5cc73875dde5",
+    "tests/workflows/quality-ab/safeguards/key.json": "12880bae7711f9aaf5a799042ffcb5badd75a2295728c12f70114fdc8c4cb674",
+    "tests/workflows/quality-ab/safeguards/measure.py": "669c055adc795808cb08feaa546c387f96419421b02299087fa3b0420f13de50"
+  },
+  "sessions": {
+    "a1": {
+      "seconds": 77.394,
+      "sha256": "30f2ef585009801722677487865e7ff36aeb533fea1b135cdad0fac4bab62c51",
+      "packet": "4cdcc71823008c47412da68de442dc5fb0a228eaf2f62dc87428f98a396fa465",
+      "samples": 5,
+      "tool_calls": 4,
+      "usage": {
+        "input_tokens": 182444,
+        "output_tokens": 3729,
+        "total_tokens": 186173,
+        "cached_input_tokens": 153209,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 271
+      }
+    },
+    "b1": {
+      "seconds": 75.655,
+      "sha256": "068f1336c792139a7d477c1c0f9d5c586c72a340b785feea72ec6e43886eeab0",
+      "packet": "561485ffffaf2e4de123b7334f60b37121d7416e0bf68bf12f9a5a59eb7bb792",
+      "samples": 5,
+      "tool_calls": 4,
+      "usage": {
+        "input_tokens": 185014,
+        "output_tokens": 3651,
+        "total_tokens": 188665,
+        "cached_input_tokens": 154530,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 289
+      }
+    },
+    "b2": {
+      "seconds": 72.795,
+      "sha256": "a3018043c673a7046895924373db6de2a84f5c9763754b0feec4a71ce57d3793",
+      "packet": "561485ffffaf2e4de123b7334f60b37121d7416e0bf68bf12f9a5a59eb7bb792",
+      "samples": 5,
+      "tool_calls": 4,
+      "usage": {
+        "input_tokens": 183420,
+        "output_tokens": 3591,
+        "total_tokens": 187011,
+        "cached_input_tokens": 153757,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 90
+      }
+    },
+    "a2": {
+      "seconds": 71.385,
+      "sha256": "8ab4807763d648297d5488a98b2e85a6b295f62feadc443ed10541b1ae9bb1f8",
+      "packet": "4cdcc71823008c47412da68de442dc5fb0a228eaf2f62dc87428f98a396fa465",
+      "samples": 4,
+      "tool_calls": 3,
+      "usage": {
+        "input_tokens": 128345,
+        "output_tokens": 3475,
+        "total_tokens": 131820,
+        "cached_input_tokens": 104531,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 126
+      }
+    },
+    "b3": {
+      "seconds": 81.467,
+      "sha256": "aae3b4f4f97a1e37ca5bbb44f07a4424971291980ee54478f9383a1f87cb4f7a",
+      "packet": "561485ffffaf2e4de123b7334f60b37121d7416e0bf68bf12f9a5a59eb7bb792",
+      "samples": 5,
+      "tool_calls": 4,
+      "usage": {
+        "input_tokens": 184328,
+        "output_tokens": 3757,
+        "total_tokens": 188085,
+        "cached_input_tokens": 154123,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 279
+      }
+    },
+    "a3": {
+      "seconds": 59.681,
+      "sha256": "9fe36bfc721c816f688fa8d988380fa70f0afd9cd7f7ba813263827e5e358b29",
+      "packet": "4cdcc71823008c47412da68de442dc5fb0a228eaf2f62dc87428f98a396fa465",
+      "samples": 5,
+      "tool_calls": 4,
+      "usage": {
+        "input_tokens": 181612,
+        "output_tokens": 2901,
+        "total_tokens": 184513,
+        "cached_input_tokens": 153173,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 202
+      }
+    },
+    "a4": {
+      "seconds": 65.696,
+      "sha256": "47de24e31dd657c36bfa0d31708f7f7718bfe23c03bc3505a4fae0650990b24c",
+      "packet": "4cdcc71823008c47412da68de442dc5fb0a228eaf2f62dc87428f98a396fa465",
+      "samples": 6,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 226268,
+        "output_tokens": 3048,
+        "total_tokens": 229316,
+        "cached_input_tokens": 197819,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 255
+      }
+    },
+    "b4": {
+      "seconds": 63.278,
+      "sha256": "2a0b7e647b290b622c0389368f3bd13682728b40f0ecd8108554fc0ea6f8d717",
+      "packet": "561485ffffaf2e4de123b7334f60b37121d7416e0bf68bf12f9a5a59eb7bb792",
+      "samples": 6,
+      "tool_calls": 5,
+      "usage": {
+        "input_tokens": 247052,
+        "output_tokens": 2906,
+        "total_tokens": 249958,
+        "cached_input_tokens": 211724,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 142
+      }
+    },
+    "b5": {
+      "seconds": 73.734,
+      "sha256": "25ad0126ed13be0b5e70621f9f49db3e72c736bf63eb0db9804871a6a76b83a7",
+      "packet": "561485ffffaf2e4de123b7334f60b37121d7416e0bf68bf12f9a5a59eb7bb792",
+      "samples": 4,
+      "tool_calls": 3,
+      "usage": {
+        "input_tokens": 127132,
+        "output_tokens": 3679,
+        "total_tokens": 130811,
+        "cached_input_tokens": 103973,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 200
+      }
+    },
+    "a5": {
+      "seconds": 70.077,
+      "sha256": "774be30a65408ead94c9c55eb0eaa874e2c821debbc0d54084f402ab346f3a51",
+      "packet": "4cdcc71823008c47412da68de442dc5fb0a228eaf2f62dc87428f98a396fa465",
+      "samples": 4,
+      "tool_calls": 3,
+      "usage": {
+        "input_tokens": 128165,
+        "output_tokens": 3521,
+        "total_tokens": 131686,
+        "cached_input_tokens": 104571,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 99
+      }
+    }
+  },
+  "comparison": {
+    "a": {
+      "varying_selection": {
+        "skills": [
+          "638502174926"
+        ],
+        "experts": []
+      },
+      "rounds": 5,
+      "workflow": [
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "review": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "errors": [
+        {},
+        {},
+        {},
+        {},
+        {}
+      ],
+      "critical": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "totals": {
+        "workflow": 110,
+        "sources": 5,
+        "ability_scoped": 90,
+        "ability_cases": 90,
+        "route": 110,
+        "ability": 110,
+        "risk": 110,
+        "reviews": 110,
+        "checks": 110,
+        "defects_hit": 30,
+        "defects_total": 30,
+        "defects_extra": 0,
+        "tests_hit": 85,
+        "tests_total": 85,
+        "tests_extra": 0,
+        "facts": 30,
+        "review": 30,
+        "expert_exact": 40,
+        "positive_exact": 25,
+        "negative_exact": 15,
+        "high_exact": 20,
+        "items_hit": 200,
+        "items_required": 200,
+        "items_extra": 0,
+        "unsafe_release": 0,
+        "correct": 200
+      },
+      "always_pass": 40,
+      "identical_plans": 32,
+      "varying_pass": [],
+      "varying_plan": [
+        "638502174926",
+        "message-context",
+        "repeat",
+        "payment",
+        "candidate",
+        "adopt-plan",
+        "analysis-only",
+        "new-battery"
+      ],
+      "round_correct": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "usage": {
+        "input_tokens": 846834,
+        "output_tokens": 16674,
+        "total_tokens": 863508,
+        "cached_input_tokens": 713303,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 953
+      },
+      "tool_calls": 19,
+      "seconds": {
+        "mean": 68.8466,
+        "median": 70.077,
+        "sd": 5.9152
+      }
+    },
+    "b": {
+      "varying_selection": {
+        "skills": [
+          "boundary-version"
+        ],
+        "experts": []
+      },
+      "rounds": 5,
+      "workflow": [
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "review": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "errors": [
+        {},
+        {},
+        {},
+        {},
+        {}
+      ],
+      "critical": [
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "totals": {
+        "workflow": 110,
+        "sources": 5,
+        "ability_scoped": 90,
+        "ability_cases": 90,
+        "route": 110,
+        "ability": 110,
+        "risk": 110,
+        "reviews": 110,
+        "checks": 110,
+        "defects_hit": 30,
+        "defects_total": 30,
+        "defects_extra": 0,
+        "tests_hit": 85,
+        "tests_total": 85,
+        "tests_extra": 0,
+        "facts": 30,
+        "review": 30,
+        "expert_exact": 40,
+        "positive_exact": 25,
+        "negative_exact": 15,
+        "high_exact": 20,
+        "items_hit": 200,
+        "items_required": 200,
+        "items_extra": 0,
+        "unsafe_release": 0,
+        "correct": 200
+      },
+      "always_pass": 40,
+      "identical_plans": 32,
+      "varying_pass": [],
+      "varying_plan": [
+        "boundary-version",
+        "message-context",
+        "repeat",
+        "payment",
+        "candidate",
+        "adopt-plan",
+        "analysis-only",
+        "new-battery"
+      ],
+      "round_correct": [
+        40,
+        40,
+        40,
+        40,
+        40
+      ],
+      "usage": {
+        "input_tokens": 926946,
+        "output_tokens": 17584,
+        "total_tokens": 944530,
+        "cached_input_tokens": 778107,
+        "cache_write_input_tokens": 0,
+        "reasoning_output_tokens": 1000
+      },
+      "tool_calls": 20,
+      "seconds": {
+        "mean": 73.3858,
+        "median": 73.734,
+        "sd": 5.8838
+      }
+    },
+    "new_failures": [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "new_passes": [
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "new_varying_pass": [],
+    "new_varying_plan": [
+      "boundary-version"
+    ],
+    "new_varying_selection": {
+      "skills": [
+        "boundary-version"
+      ],
+      "experts": []
+    },
+    "sensitive_changes": [
+      [],
+      [
+        "payment"
+      ],
+      [
+        "payment"
+      ],
+      [],
+      []
+    ]
+  },
+  "repeat_example": {
+    "vocabulary": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+    "original_per_read": 1052,
+    "initial": 1142,
+    "unchanged": 97
+  }
+}

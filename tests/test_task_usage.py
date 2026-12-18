@@ -83,6 +83,24 @@ class UsageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 list(usage.events(file))
 
+    def test_calls_deduplicate_by_id_and_exclude_outputs_and_other_turns(self):
+        first = dict(type="function_call", call_id="a", arguments="PRIVATE")
+        second = dict(type="custom_tool_call", call_id="b", input="PRIVATE")
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "events"
+            rows = [START, first, count(1), END, START, second, second, first,
+                    dict(type="function_call_output", call_id="extra"), count(2), END, second]
+            file.write_text("\n".join(json.dumps(dict(timestamp=str(i), payload=row,
+                            type="response_item" if "call_id" in row else "event_msg"))
+                            for i, row in enumerate(rows)))
+            events = list(usage.events(file))
+            self.assertNotIn("PRIVATE", str(events))
+            self.assertEqual(usage.summarize(events, "0")["tool_calls"], 1)
+            self.assertEqual(usage.summarize(events)["tool_calls"], 2)
+            self.assertEqual(usage.summarize(events)["samples"], 1)
+            self.assertIsNone(usage.summarize([("0", START), ("1", count(2)),
+                              ("2", {"type": "custom_tool_call"})])["tool_calls"])
+
     def test_estimated_repeats_stay_separate(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "sample"

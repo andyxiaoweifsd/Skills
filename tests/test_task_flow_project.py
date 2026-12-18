@@ -247,7 +247,11 @@ class TaskFlowProjectTests(ProjectFixture):
         security = (f"  - 安全审查：{version} | 必审 | 通过 | 复核权限校验\n"
                     f"  - 安全检查要求：{version} | SEC1 | 权限检查\n"
                     f"  - 安全检查：{version} | SEC1 | 完成 | 0 | 通过访问控制检查\n")
-        evidence = scope + point + tests + security
+        checklist = "".join(f"  - 高风险核查：{version} | {item}\n" for item in (
+            "授权 | 通过 | 已获本次权限变更授权", "覆盖 | 通过 | T1 允许、拒绝和边界用例",
+            "并发 | 不适用 | 本地同步纯函数", "实测 | 3 | 隔离测试 T1 日志三例通过",
+            "恢复 | 通过 | 权限错误即停并按恢复点回退", "独立复核 | 通过 | 独立审查记录 R1"))
+        evidence = scope + point + tests + security + checklist
         self.assert_success(self.delivery(evidence=evidence))
         compact = f"  - 候选版本：{version}\n" + evidence.replace(version, "@")
         self.assert_success(self.delivery(evidence=compact))
@@ -267,6 +271,20 @@ class TaskFlowProjectTests(ProjectFixture):
         self.assertIn("SEC1", blocked.stdout)
         for original, replacement, reason in (
             (point, "", "恢复点"), (security, "", "安全审查"),
+            (checklist, "", "高风险核查"),
+            ("已核对文件", "待确认", "恢复点"),
+            ("独立审查记录 R1", "未独立复核", "独立复核"),
+            (tests, tests + f"  - 交付测试：{version} | T2 | 失败 | 1 | 发现越权\n", "T2"),
+            (security, security + f"  - 安全检查：{version} | SEC2 | 完成 | 1 | 检查失败\n", "SEC2"),
+            (scope, "  - 任务分级：L4 | 授权变化\n  - 评审要求：无 | 仅工具\n", "业务逻辑"),
+            ("实测 | 3", "实测 | 0", "正整数"),
+            ("授权 | 通过", "授权 | 不适用", "授权"),
+            ("覆盖 | 通过", "覆盖 | 失败", "覆盖"),
+            ("本地同步纯函数", "待确认", "并发"),
+            ("独立复核 | 通过", "独立复核 | 待验证", "独立复核"),
+            ("SEC1 | 权限检查", "无 | 无可用工具", "安全检查要求"),
+            (checklist, checklist + checklist, "高风险核查重复"),
+            (checklist, checklist.replace(version, "old"), "证据版本已过期"),
             (security, f"  - 安全审查：{version} | 不适用 | 不适用 | 无影响\n", "安全审查"),
             ("通过 | 复核权限校验", "通过 | 待确认", "安全审查"),
             ("SEC1 | 权限检查", "无 | 待确认", "安全检查要求"),

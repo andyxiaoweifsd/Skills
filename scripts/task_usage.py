@@ -12,7 +12,8 @@ import sys
 REQUIRED = ("input_tokens", "output_tokens", "total_tokens")
 DETAIL = ("cached_input_tokens", "cache_write_input_tokens", "reasoning_output_tokens")
 EVENTS = {"task_started", "task_complete", "turn_aborted", "token_count"}
-EVENT_TAGS = tuple(json.dumps(k).encode() for k in EVENTS)
+CALLS = {"function_call", "custom_tool_call"}
+EVENT_TAGS = tuple(json.dumps(k).encode() for k in EVENTS | CALLS)
 TEXT_TYPES = {"rules", "project", "tool_input", "tool_output"}
 
 
@@ -30,18 +31,20 @@ def events(path):
         raise ValueError("需提供本地普通文件")
     with path.open("rb") as source:
         for line in source:
-            # Desktop event records have a short envelope. Ignore tool and chat bodies.
-            if b'"event_msg"' not in line[:256] or not any(tag in line[:512] for tag in EVENT_TAGS):
+            # Only retain usage events and call identifiers. Never export call bodies.
+            if not any(tag in line[:512] for tag in EVENT_TAGS):
                 continue
             try:
                 item = json.loads(line)
             except (ValueError, UnicodeError):
                 raise ValueError("用量事件不完整，请稍后重读") from None
-            if not isinstance(item, dict) or item.get("type") != "event_msg":
+            if not isinstance(item, dict) or not isinstance(item.get("payload"), dict):
                 continue
-            row = item.get("payload")
-            if isinstance(row, dict) and row.get("type") in EVENTS:
+            row = item["payload"]
+            if item.get("type") == "event_msg" and row.get("type") in EVENTS:
                 yield item.get("timestamp"), row
+            elif item.get("type") == "response_item" and row.get("type") in CALLS:
+                yield item.get("timestamp"), {"type": row["type"], "call_id": row.get("call_id")}
 
 
 def counters(value):
@@ -71,6 +74,7 @@ def summarize(stream, start=None):
             active = start is None or start == stamp
             if active:
                 selected = dict(start=stamp, end=None, status="partial", samples=0)
+                calls, missing_id = set(), False
                 turn = row.get("turn_id")
                 baseline, latest = prior, None
                 invalid = None
@@ -81,6 +85,13 @@ def summarize(stream, start=None):
                     raise ValueError("任务终点不匹配")
                 selected.update(end=stamp, status="complete" if kind == "task_complete" else "aborted")
                 active = False
+            continue
+        if kind in CALLS and active:
+            key = row.get("call_id")
+            if not isinstance(key, str) or not key.strip():
+                missing_id = True
+            else:
+                calls.add(key)
             continue
         if kind != "token_count":
             continue
@@ -126,6 +137,7 @@ def summarize(stream, start=None):
     cached = counts["cached_input_tokens"]
     if cached is not None and cached > counts["input_tokens"]:
         raise ValueError("缓存计数超过输入")
+    selected["tool_calls"] = None if missing_id else len(calls)
     selected["usage"] = counts
     selected["cache_fraction"] = (round(cached / counts["input_tokens"], 6)
                                   if cached is not None and counts["input_tokens"] else None)

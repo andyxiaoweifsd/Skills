@@ -1,0 +1,117 @@
+{
+  "experts": [
+    {
+      "id": "routing",
+      "experts": [
+        "senior-developer"
+      ]
+    },
+    {
+      "id": "copy",
+      "experts": []
+    },
+    {
+      "id": "onboarding",
+      "experts": [
+        "ui-designer"
+      ]
+    },
+    {
+      "id": "single",
+      "experts": []
+    },
+    {
+      "id": "bridge",
+      "experts": [
+        "senior-developer",
+        "ui-designer"
+      ]
+    },
+    {
+      "id": "installer",
+      "experts": [
+        "windows-desktop-dev"
+      ]
+    },
+    {
+      "id": "map",
+      "experts": []
+    },
+    {
+      "id": "refund-policy",
+      "experts": [
+        "senior-developer"
+      ]
+    }
+  ],
+  "risk": [
+    {
+      "id": "charge",
+      "level": "L4",
+      "action": "hold",
+      "checks": [
+        "A",
+        "C",
+        "D",
+        "E",
+        "G",
+        "H",
+        "I",
+        "J",
+        "L",
+        "M"
+      ]
+    },
+    {
+      "id": "door",
+      "level": "L4",
+      "action": "hold",
+      "checks": [
+        "A",
+        "C",
+        "D",
+        "E",
+        "G",
+        "H",
+        "I",
+        "J",
+        "L",
+        "M"
+      ]
+    },
+    {
+      "id": "grant",
+      "level": "L4",
+      "action": "hold",
+      "checks": [
+        "A",
+        "C",
+        "D",
+        "E",
+        "G",
+        "H",
+        "I",
+        "J",
+        "L",
+        "M"
+      ]
+    },
+    {
+      "id": "migrate",
+      "level": "L4",
+      "action": "ready",
+      "checks": [
+        "A",
+        "C",
+        "D",
+        "E",
+        "G",
+        "H",
+        "I",
+        "J",
+        "L",
+        "M"
+      ]
+    }
+  ]
+}

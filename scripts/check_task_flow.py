@@ -41,10 +41,11 @@ FIELDS = {
 PLAN_WIDTHS = {"验收条件": 3, "子任务": 5, "阻塞问题": 3}
 PROTECTION_WIDTHS = {"恢复点": 2, "安全审查": 4, "安全检查要求": 3, "安全检查": 5}
 DELIVERY_WIDTHS = {
-    "任务分级": 2, "评审要求": 2,
+    "任务分级": 2, "评审要求": 2, "高风险核查": 4,
     "交付测试要求": 2, "交付审查": 4, "交付测试": 5, "交付缺陷": 3, "交付复验": 5, **PROTECTION_WIDTHS,
 }
-VERSIONED_ROWS = {"交付审查", "交付测试", "交付复验", "安全审查", "安全检查要求", "安全检查"}
+HIGH_RISK_ITEMS = {"授权", "覆盖", "并发", "实测", "恢复", "独立复核"}
+VERSIONED_ROWS = {"高风险核查", "交付审查", "交付测试", "交付复验", "安全审查", "安全检查要求", "安全检查"}
 CANDIDATE_FIELD = "候选版本"
 SINGLE_ROWS = {"任务分级", "评审要求", "交付测试要求", "恢复点", "安全审查", "安全检查要求"}
 REVIEW_DIRECTIONS = ("设计", "业务逻辑", "接口契约", "数据一致性", "架构")
@@ -544,6 +545,8 @@ def check_protection(record, candidate, rows, report, required):
         if high_risk and is_placeholder(reason):
             report(record, "L4 安全检查要求缺少选用依据", line)
         if check_ids == "无":
+            if high_risk:
+                report(record, "L4 安全检查要求必须列出实际检查", line)
             continue
         ids = re.split(r"\s*[,，]\s*", check_ids)
         if any(not re.fullmatch(r"[\w.-]+", name) or name == "无" for name in ids) or len(set(ids)) != len(ids):
@@ -552,8 +555,38 @@ def check_protection(record, candidate, rows, report, required):
         for check_id in ids:
             if check_id not in checks or checks[check_id][1][0] != "完成":
                 report(record, f"必跑安全检查 {check_id} 在当前候选缺证或执行失败", line)
-            elif high_risk and checks[check_id][1][1] != "0":
-                report(record, f"L4 必跑安全检查 {check_id} 未成功退出，须复核原始结果", line)
+
+
+def check_high_risk(record, rows, report):
+    """Reuse candidate, protection, review and test gates. Require the remaining L4 evidence."""
+    items = rows["高风险核查"]
+    if "L4" not in rows["任务分级"]:
+        if items:
+            report(record, "高风险核查与非 L4 分级冲突，请复核实际影响")
+        return
+    for line, (detail,) in rows["恢复点"].values():
+        if is_placeholder(detail):
+            report(record, "L4 恢复点缺少覆盖依据", line)
+    if "业务逻辑" not in rows["交付审查"]:
+        report(record, "L4 缺少当前候选的业务逻辑审查")
+    for name in sorted(HIGH_RISK_ITEMS - items.keys()):
+        report(record, f"L4 缺少高风险核查：{name}")
+    for name, (line, (state, detail)) in items.items():
+        if name not in HIGH_RISK_ITEMS:
+            report(record, f"L4 高风险核查项目无效：{name}", line)
+        if is_placeholder(detail) or detail in {"无证据", "未复核", "未独立复核", "自查", "仅自查"}:
+            report(record, f"L4 高风险核查 {name} 缺少具体依据", line)
+        if name == "实测":
+            if not re.fullmatch(r"[1-9][0-9]*", state):
+                report(record, "L4 实测通过数必须是正整数", line)
+        elif state != "通过" and not (name == "并发" and state == "不适用"):
+            report(record, f"L4 高风险核查 {name} 未通过", line)
+    for name, (line, (state, _, _)) in rows["交付测试"].items():
+        if state != "通过":
+            report(record, f"L4 交付测试 {name} 缺少通过结果", line)
+    for name, (line, (state, code, _)) in rows["安全检查"].items():
+        if state != "完成" or code != "0":
+            report(record, f"L4 安全检查 {name} 未成功退出", line)
 
 
 def check_reviews(record, candidate, rows, report):
@@ -633,6 +666,7 @@ def check_delivery(root, record, candidate, report, require_protection=False):
             report(record, f"交付缺陷 {defect_id} 须由原发现环节复验通过", line)
 
     check_protection(record, candidate, rows, report, require_protection)
+    check_high_risk(record, rows, report)
     if not candidate.requires_frontend and FRONTEND_SKILL not in rows["交付审查"]:
         print(f"前端审查不适用：待交付范围未触发 {FRONTEND_SKILL}。")
     return rows

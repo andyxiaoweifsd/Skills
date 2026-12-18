@@ -20,6 +20,7 @@ A = "b0bdcb2a109ae15a811246b0e08157c606d8cdcf"
 B = "391fbe2b4c9c0b8f827d77880f9f107762950c22"
 P0_BASE = "e289ea4a7ae078ff25cf98e938483605c7d3d37e"
 P1_BASE = "01c194493fc9f59ec2e393c4166e92fa4b585e83"
+SAFEGUARDS_BASE = "149d8499024eb6bdf0523628f0e6d1173b38e3fa"
 SCORING = ("scripts/check_quality.py", "tests/workflows/requests.json", "tests/workflows/expectations.json")
 SKILLS = ("prompt-optimization", "business-logic-review", "test-case-design", "test-verification", "security-review")
 
@@ -52,7 +53,7 @@ def packet(ref):
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 (root / path).write_text(source(ref, path), encoding="utf-8")
             blocks = [read_rules.render(group, root) for group in ("entry", "engineering")]
-            if ref in (P1_BASE, "current"):
+            if ref in (P1_BASE, SAFEGUARDS_BASE, "current"):
                 # The whole engineering text immediately precedes Git in this packet.
                 key = read_rules.fingerprint("engineering", blocks[-1], root, ROOT)
                 git = read_rules.read_group("git", root=root, project=ROOT, reuse=["engineering=" + key])
@@ -156,10 +157,10 @@ def score(data):
     return counts, errors, critical, {k: signature(v) for k, v in rows.items()}
 
 
-def summarize(runs):
+def summarize(runs, scorer=score):
     if len(runs) < 2:
         raise ValueError("至少两轮才可比较稳定性")
-    counts, errors, critical, signatures = zip(*(score(data) for data in runs))
+    counts, errors, critical, signatures = zip(*(scorer(data) for data in runs))
     unstable = [k for k in signatures[0] if len({row[k] for row in signatures}) > 1]
     varying = [k for k in signatures[0] if len({k in err for err in errors}) > 1]
     selections = {}
@@ -219,6 +220,10 @@ def compare(folder, rounds, vocab=None, refs=(A, B)):
         decisions[arm] = [sensitive_decisions(data) for data in runs]
         if vocab:
             results[arm]["tokens"] = token_counts(ref, paths, vocab)
+    return differences(results, decisions)
+
+
+def differences(results, decisions):
     a, b = results["a"], results["b"]
     results["new_failures"] = [sorted(set(y) - set(x)) for x, y in zip(a["errors"], b["errors"])]
     results["new_passes"] = [sorted(set(x) - set(y)) for x, y in zip(a["errors"], b["errors"])]

@@ -168,6 +168,11 @@ node tests/workflows/compare_rule_tokens.mjs "$VOCAB" --p1
 
 启动输入已含 Skill，预览正文是可见输出，分别统计。整条记录按文本计量，只有实际读写时才影响上下文。不同证据行数、生成措辞与缓存策略都会影响实际消耗，不能把各行降幅相加。仅提交或推送的输入从 2,700 降到 2,689，能力索引及九步说明正文分别保持 1,007 和 504。
 
+## 专家选择、高风险与重复读取
+
+- [五轮独立对照及复算](quality-ab/safeguards/report.md)在原题之外单独检查专家集合和 L4 必检项。交付实测另用 `test_task_flow_project.py` 校验候选、失败及缺证，不能以答题分代替。
+- 同一授权范围从项目根执行 `python3 -B <规则根>/scripts/context_batch.py --status --read 文件 起行 止行`，可重复指定范围。单文件限 8 MiB，单批片段限 128 KiB。无会话时只读不复用。传 `--seen` 前按[工具输出](../../core/20-diff-traceability.md#工具输出)核对复用前提。失效后直接读原文，失败要查明原因。
+
 ## 任务记录及用量
 
 ### 增量续写
@@ -185,7 +190,7 @@ python3 -B scripts/update_task_record.py --repo "$PROJECT" --record "$ID" --deci
 
 ### 真实任务 Token
 
-仅在要求用量统计时运行 [task_usage.py](../../scripts/task_usage.py)。默认统计所选会话最后一个任务。指定历史任务时，传入授权范围内的 `task_started` 时间戳。只读取用量与任务边界，不导出消息、路径、会话标识或原日志。
+仅在要求用量统计时运行 [task_usage.py](../../scripts/task_usage.py)。默认统计所选会话最后一个任务。指定历史任务时，传入授权范围内的 `task_started` 时间戳。只提取用量、任务边界和调用计数，不导出消息、参数、路径、会话标识或原日志。
 
 ```sh
 python3 -B scripts/task_usage.py --current
@@ -193,6 +198,7 @@ python3 -B scripts/task_usage.py --session "$SESSION_JSONL" --turn-start "$START
 python3 -B scripts/task_usage.py --current --vocab "$VOCAB" --text rules="$RULES" --text project="$FILE" --text tool_input="$CALL" --text tool_output="$LOG"
 ```
 
+- `tool_calls` 按所选任务的 `function_call` 和 `custom_tool_call` 请求的唯一 `call_id` 计数，缺 ID 为 null。只计日志中的请求，不计返回项或工具内部命令。`samples` 是累计用量增加次数。日志缺失请求事件时应核实来源，不能将缺失当作无调用。
 - `usage` 取宿主累计差值。缓存输入、缓存写入和推理输出是明细，不另加到总数。缓存占比按选定任务求得。可选字段缺失为 null，缺基准、累计回退或无有效数据时停止。活跃任务的 partial 仅统计到 through，aborted 表示中止。并行任务须各自核对会话，不能把主任务与子任务自动合并。
 - `estimate` 只对显式提供的文本用本地词表估算。按实际读取次数重复传参，完全相同字节在首次后计为重复文本。没有提供对应样本的来源不估算。该分组不能精确拆分宿主总量，也不能推算实际费用。
 - [本轮 P1 实验与复现](quality-ab/p1/report.md)包含六个独立会话的聚合值。能力选择以[索引](../../.agents/skills/README.md)的必选、条件选用、可选规则为准。评分时分开核对 Skill、专家及二者合计，另查必需能力漏选与高风险变化。
