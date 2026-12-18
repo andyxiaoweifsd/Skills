@@ -168,6 +168,21 @@ node tests/workflows/compare_rule_tokens.mjs "$VOCAB" --p1
 
 启动输入已含 Skill，预览正文是可见输出，分别统计。整条记录按文本计量，只有实际读写时才影响上下文。不同证据行数、生成措辞与缓存策略都会影响实际消耗，不能把各行降幅相加。仅提交或推送的输入从 2,700 降到 2,689，能力索引及九步说明正文分别保持 1,007 和 504。
 
+## 工程实测与批量读取
+
+[五轮工程对照](engineering-ab/report.md)使用隔离的真实项目脚本。十份交卷各含改动、回归摘要、独立验收、核查出处和匿名计量。执行 `python3 -B tests/workflows/engineering-ab/bench.py` 只复算归档，默认不运行补丁。
+
+从目标项目根调用规则根的 `scripts/read_rules.py`。仅在获准后合并无相互依赖的核实。以下命令分别对应不同阶段，不要顺次预加载。
+
+```sh
+python3 -B "$RULES/scripts/read_rules.py" engineering --with skills --status --read scripts/summarize_log.py 15 48
+python3 -B "$RULES/scripts/read_rules.py" ability test-verification --read tests/test_rule_context.py 110 119
+python3 -B "$RULES/scripts/read_rules.py" mode1 --with record
+```
+
+- `engineering`、`review` 和 `git` 可按需带 `--with skills`、`--with shared`、`--with experts`，每组只输出一次。已确定的能力说明也可配合项目读取，提示词预览除外。方式 1 或 2 可带记录规则。入口单读，L0 不得加载工程规则。
+- `--seen` 只作用于主组或所列能力。附加组和实时 Git、明确要求的片段均重新核实。单独复用片段用下节工具。任一项失败不输出部分正文，查清失败原因后补读。
+
 ## 专家选择、高风险与重复读取
 
 - [五轮独立对照及复算](quality-ab/safeguards/report.md)在原题之外单独检查专家集合和 L4 必检项。交付实测另用 `test_task_flow_project.py` 校验候选、失败及缺证，不能以答题分代替。
@@ -198,6 +213,7 @@ python3 -B scripts/task_usage.py --session "$SESSION_JSONL" --turn-start "$START
 python3 -B scripts/task_usage.py --current --vocab "$VOCAB" --text rules="$RULES" --text project="$FILE" --text tool_input="$CALL" --text tool_output="$LOG"
 ```
 
+- `tool_rounds` 统计模型与工具的交互轮次。首次请求开启一轮，收到新的返回后再发请求开启下一轮。连续发出多个请求只计一轮。缺 ID、返回无法对应或请求未完成时为 null。只反映宿主事件顺序，不代表单次模型推理、内部子命令或计费次数。
 - `tool_calls` 按所选任务的 `function_call` 和 `custom_tool_call` 请求的唯一 `call_id` 计数，缺 ID 为 null。只计日志中的请求，不计返回项或工具内部命令。`samples` 是累计用量增加次数。日志缺失请求事件时应核实来源，不能将缺失当作无调用。
 - `usage` 取宿主累计差值。缓存输入、缓存写入和推理输出是明细，不另加到总数。缓存占比按选定任务求得。可选字段缺失为 null，缺基准、累计回退或无有效数据时停止。活跃任务的 partial 仅统计到 through，aborted 表示中止。并行任务须各自核对会话，不能把主任务与子任务自动合并。
 - `estimate` 只对显式提供的文本用本地词表估算。按实际读取次数重复传参，完全相同字节在首次后计为重复文本。没有提供对应样本的来源不估算。该分组不能精确拆分宿主总量，也不能推算实际费用。

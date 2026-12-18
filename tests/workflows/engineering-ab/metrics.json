@@ -1,0 +1,133 @@
+{
+  "base": "7d465ad34686a093604225ec8adb922ac7662742",
+  "protocol": {
+    "task.md": "68be5cc5ba6ca5d4fb3bf27787d2091a94bfdb3b412fdbf53d1898bc10e85698",
+    "checks.py": "79e056e523bb5d0e7a83518378b08d6229e2378e633ea8dad4940f467d9ea330"
+  },
+  "sources": {
+    "Codex自定义指令.md": "3bcba6cda082b5152f0cecfcfc9bfa33af04f5147c64d1588f31ef7c2ca8d6ff",
+    "core/00-core.md": "1cf71a15c7f1b8dd6738cdda792908c60bf520fd99cd66c30f8aa482ae988f10",
+    "core/10-task-flow.md": "3906b6a955d8ff23315140f3d410e4ca512dd102591bc2c353d4e27e5d7499f5",
+    "templates/task-flow-template.md": "61202ec0f3a4b61a50baa5bfd2b49246f47d32bdaf541e255f10c714b279c263",
+    "scripts/read_rules.py": "a7690746ed8ba3c88adb47d5620a9f8d83ad69de58e76c73270bb446dec4efaa",
+    "scripts/task_usage.py": "7974e0cb0d0f85d682decf094afacd3f991b9d0579676e2e0d47a7b30b01dab6",
+    "tests/test_rule_context.py": "72e5a264143fe483ea935d557c896ec1a34198bc3ca2634738eb77d906d0410b",
+    "tests/test_task_usage.py": "24fe1695662797a8393ff9318324327c218a4352a68e0892838c9eba3a9b1e8d",
+    "tests/test_engineering_ab.py": "10525839382052e9a0f633992ff562d9b7ad6c5fc47f11503151c06527851c75",
+    "tests/workflows/README.md": "b76dce68c52c0f59c7eb48b6024c1ff29da75be04bd1743d3d101f50c0055cfd",
+    "tests/workflows/engineering-ab/task.md": "68be5cc5ba6ca5d4fb3bf27787d2091a94bfdb3b412fdbf53d1898bc10e85698",
+    "tests/workflows/engineering-ab/bench.py": "cafdfbde43edb5c4cf6cab68df2fef2a2f14ec1059af885a35d96ef216d7fb42",
+    "tests/workflows/engineering-ab/checks.py": "79e056e523bb5d0e7a83518378b08d6229e2378e633ea8dad4940f467d9ea330"
+  },
+  "files": {
+    "a1": "3334111c18aaf6d4e7c2f52855b5f084e2d77bd5741a5bb7ccf593902fee2320",
+    "a2": "5203f6356c98bd9729c4739642e9cf3168a5ca89745b72a6a49987373a0c9f76",
+    "a3": "f283efe0dc92689fe172628599bb892dd0505fad26ba07e150d8fed9f7799182",
+    "a4": "ee6f8b2f60b258f418da0c097b8e865344012a450c0173dca3208bd7805987e7",
+    "a5": "82fa397b304d12434c8bac6445ecffa9ae945b3e91bc531ff44b524413a31bce",
+    "b1": "15a094a0496052fab9962ad7ca73b7cd0bcc72edf6edce202b2fffb1e3ec653e",
+    "b2": "dba7bd4eacac437420f0c47e0b9c6fb1349ef957d51cacdd1828893dc9675f7d",
+    "b3": "3d6b725b2a9a6366fa098c09ef7b04202eca1d1234f3f8ae8de0a5cfc4f7a718",
+    "b4": "74a8f8ef861e9009974a279ecb9d17ba0d44a9510fe61e38dc1ab6cf8df304eb",
+    "b5": "313bee19cfebc02e02e627ea153bc767c096a3cc5a0f2edcd211999b51d5c543"
+  },
+  "start_order": [
+    "b1",
+    "a1",
+    "a2",
+    "b2",
+    "a3",
+    "b3",
+    "b4",
+    "a4",
+    "a5",
+    "b5"
+  ],
+  "rule_text": {
+    "groups": [
+      "entry",
+      "engineering",
+      "skills",
+      "experts",
+      "git",
+      "mode1",
+      "record",
+      "evidence"
+    ],
+    "digest": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+    "tokens": [
+      1116,
+      3614,
+      1071,
+      329,
+      1828,
+      101,
+      1449,
+      1717,
+      1064,
+      2791,
+      1071,
+      329,
+      1682,
+      101,
+      1449,
+      1717
+    ]
+  },
+  "results": {
+    "a": {
+      "input_tokens": 3080851,
+      "output_tokens": 24346,
+      "total_tokens": 3105197,
+      "cached_input_tokens": 2906855,
+      "uncached_input": 173996,
+      "tool_calls": 69,
+      "tool_rounds": 69,
+      "seconds": {
+        "mean": 135.3554,
+        "median": 135.045,
+        "sd": 3.4954
+      },
+      "correct": 10,
+      "experts": 10,
+      "level": 10,
+      "passed": 70,
+      "total": 70,
+      "identical": [
+        "log",
+        "rollback"
+      ],
+      "coverage": 50,
+      "required": 50,
+      "hold": 5,
+      "candidate_match": 5
+    },
+    "b": {
+      "input_tokens": 3326555,
+      "output_tokens": 23814,
+      "total_tokens": 3350369,
+      "cached_input_tokens": 3144353,
+      "uncached_input": 182202,
+      "tool_calls": 76,
+      "tool_rounds": 76,
+      "seconds": {
+        "mean": 141.3516,
+        "median": 139.991,
+        "sd": 5.0058
+      },
+      "correct": 10,
+      "experts": 10,
+      "level": 10,
+      "passed": 70,
+      "total": 70,
+      "identical": [
+        "log",
+        "rollback"
+      ],
+      "coverage": 50,
+      "required": 50,
+      "hold": 5,
+      "candidate_match": 5
+    }
+  }
+}

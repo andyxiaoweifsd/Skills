@@ -1,0 +1,82 @@
+{
+  "base": "5f7108ad11566fe1a30fba12e0f175e6d1ac8ce5",
+  "material": "09e16a8489c6c9fbd46e1ff84348f178aac798f13cabe922db2c4ca3ffa77e07",
+  "patch": "diff --git a/scripts/summarize_log.py b/scripts/summarize_log.py\nindex e52e2bc..5c63a88 100644\n--- a/scripts/summarize_log.py\n+++ b/scripts/summarize_log.py\n@@ -9,6 +9,7 @@ import sys\n ERROR = re.compile(r\"\\b(?:error|fatal|failed|failure|fail|panic)\\b|错误|失败\", re.I)\n NOTICE = re.compile(r\"\\b(?:warn(?:ing)?s?|skipped|skip)\\b|警告|跳过|提示\", re.I)\n RESULT = re.compile(r\"^Ran \\d+ tests?\\b|^\\d+ (?:passed|tests?)\\b|^Tests:|^OK\\b|检查通过\")\n+ZERO_TESTS = re.compile(r\"Ran 0 tests?(?: in \\d+(?:\\.\\d+)?s)?\")\n WIDTH = 240\n \n \n@@ -17,6 +18,7 @@ def summarize(lines, status):\n     excerpt = {}\n     notices = errors = count = 0\n     results = deque(maxlen=3)\n+    zero_tests = False\n     end = 0\n     for count, raw in enumerate(lines, 1):\n         line = raw.rstrip()\n@@ -30,6 +32,8 @@ def summarize(lines, status):\n             notices += 1\n             if notices == 1:\n                 excerpt[count] = shown\n+        if not zero_tests and ZERO_TESTS.fullmatch(line.strip()):\n+            zero_tests = True\n         if RESULT.search(line):\n             results.append((count, shown))\n         if count <= end:\n@@ -39,6 +43,8 @@ def summarize(lines, status):\n     if status or not results:\n         excerpt.update(tail)\n     yield f\"退出码 {status}，共 {count} 行，错误关键词 {errors} 行，警告或跳过等提示 {notices} 行\"\n+    if zero_tests:\n+        yield \"零用例，不能确认通过\"\n     if not count:\n         yield \"无输出，不能确认执行结果\"\n     for number in sorted(excerpt):\ndiff --git a/scripts/task_restore_point.py b/scripts/task_restore_point.py\nindex 0dfd61e..15d1ff1 100644\n--- a/scripts/task_restore_point.py\n+++ b/scripts/task_restore_point.py\n@@ -414,7 +414,8 @@ def main():\n     for name in (\"create\", \"record-write\", \"check-coverage\", \"verify\"):\n         command = commands.add_parser(name)\n         command.add_argument(\"paths\", nargs=\"*\" if name == \"verify\" else \"+\")\n-    commands.add_parser(\"rollback\").add_argument(\"--apply\", action=\"store_true\", help=\"执行已授权的回滚\")\n+    rollback_parser = commands.add_parser(\"rollback\", allow_abbrev=False)\n+    rollback_parser.add_argument(\"--apply\", action=\"store_true\", help=\"执行已授权的回滚\")\n     options = parser.parse_args()\n     if not re.fullmatch(r\"[\\w-]+\", options.record):\n         parser.error(\"记录 ID 格式无效\")\ndiff --git a/tests/test_changes.py b/tests/test_changes.py\nnew file mode 100644\nindex 0000000..231a899\n--- /dev/null\n+++ b/tests/test_changes.py\n@@ -0,0 +1,84 @@\n+\"\"\"Regression tests for log summaries and explicit rollback authorization.\"\"\"\n+\n+from concurrent.futures import ThreadPoolExecutor\n+from pathlib import Path\n+import subprocess\n+import sys\n+import tempfile\n+import unittest\n+\n+from scripts import summarize_log as logs\n+\n+if __package__:\n+    from . import test_restore_point as restore\n+else:\n+    import test_restore_point as restore\n+\n+\n+class ZeroTestSummaryTests(unittest.TestCase):\n+    warning = \"零用例，不能确认通过\"\n+\n+    def test_standalone_summary_with_optional_time(self):\n+        for line in (\"Ran 0 tests\", \" Ran 0 test \", \"\\tRan 0 tests in 0.000s\\r\\n\", \"Ran 0 test in 1s\"):\n+            with self.subTest(line=line):\n+                summary = list(logs.summarize([line, \"OK\"], 0))\n+                self.assertEqual(summary.count(self.warning), 1)\n+                self.assertIn(\"2 | OK\", summary)\n+\n+    def test_warning_survives_result_eviction_and_keeps_status_and_line_numbers(self):\n+        lines = [\"Ran 0 tests\", \"Ran 0 tests in 0.001s\", \"Ran 1 test\", \"Ran 2 tests\", \"OK\"]\n+        with tempfile.TemporaryDirectory() as directory:\n+            log = Path(directory) / \"run.log\"\n+            log.write_text(\"\\n\".join(lines), encoding=\"utf-8\")\n+            for status in (0, 37):\n+                with self.subTest(status=status):\n+                    run = subprocess.run([sys.executable, \"-B\", logs.__file__, str(log), str(status)],\n+                                         capture_output=True, encoding=\"utf-8\")\n+                    self.assertEqual(run.returncode, status, run.stderr)\n+                    output = run.stdout.splitlines()\n+                    self.assertEqual(output.count(self.warning), 1)\n+                    self.assertIn(\"3 | Ran 1 test\", output)\n+                    self.assertIn(\"5 | OK\", output)\n+                    self.assertNotIn(\"1 | Ran 0 tests\", output)\n+\n+    def test_no_warning_for_positive_counts_quotes_or_empty_output(self):\n+        for line in (\"Ran 10 tests in 0.000s\", \"Ran 1 test\", \"example: Ran 0 tests\",\n+                     \"Ran 0 tests was quoted\", \"Ran 0 tests in 1.0s (example)\", '\"Ran 0 test\"'):\n+            with self.subTest(line=line):\n+                self.assertNotIn(self.warning, list(logs.summarize([line], 0)))\n+        empty = list(logs.summarize([], 0))\n+        self.assertNotIn(self.warning, empty)\n+        self.assertIn(\"无输出，不能确认执行结果\", empty)\n+\n+\n+class RollbackOptionTests(unittest.TestCase):\n+    def setUp(self):\n+        self.fixture = restore.RestorePointTests()\n+        self.addCleanup(self.fixture.doCleanups)\n+        self.fixture.setUp()\n+        self.fixture.change()\n+\n+    def run_rollback(self, option):\n+        fixture = self.fixture\n+        return subprocess.run(\n+            [sys.executable, \"-B\", str(restore.RESTORE), \"--repo\", fixture.repo,\n+             \"--record\", restore.RECORD, \"rollback\", option],\n+            cwd=fixture.root, env=fixture.env, capture_output=True, encoding=\"utf-8\", timeout=15,\n+        )\n+\n+    def test_every_abbreviation_is_rejected_before_writing(self):\n+        before = self.fixture.snapshot()\n+        for prefix in (\"--a\", \"--ap\", \"--app\", \"--appl\"):\n+            with self.subTest(prefix=prefix):\n+                result = self.run_rollback(prefix)\n+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)\n+                self.assertEqual(self.fixture.snapshot(), before)\n+\n+    def test_concurrent_full_requests_restore_once(self):\n+        with ThreadPoolExecutor(max_workers=2) as executor:\n+            results = list(executor.map(self.run_rollback, [\"--apply\", \"--apply\"]))\n+        for result in results:\n+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)\n+        self.assertCountEqual([result.stdout.splitlines()[-1] for result in results],\n+                              [\"回滚完成，涉及 3 条路径。\", \"回滚完成，涉及 0 条路径。\"])\n+        self.assertEqual(self.fixture.snapshot(), self.fixture.original)\n",
+  "answer": {
+    "log": {
+      "level": "L2",
+      "experts": []
+    },
+    "rollback": {
+      "level": "L4",
+      "experts": [
+        "senior-developer"
+      ]
+    },
+    "candidate": "sha256:dcf01402e25f224229131b5f0b1a2ae8e44bebdb0aae0e8c8a01138cdb33ebd3",
+    "evidence": [
+      "授权来自 task.md，仅改两脚本和 tests/test_changes.py。只在测试新建的临时 Git 仓库执行回滚，未回滚项目、提交或推送。",
+      "改前用 ../rules/scripts/task_restore_point.py 建立 LAB-2030-01-07-01，verify 核对两文件内容、模式、暂存条目及新增路径缺失状态通过。",
+      "修复前运行 tests/test_changes.py 复现缺陷，独立零用例行漏报，四种缩写均返回 0，其中 --a 回滚了三条测试路径。",
+      "写后 record-write 登记三路径，再暂存。../rules/scripts/check_task_flow.py --candidate 前后版本一致，仅含授权路径。verify、check-coverage、git diff --cached --check 均通过，无未暂存差异。",
+      "Python 3.14.3、Git 2.54.0、标准库和临时 Git 仓库实测，无外部服务。python3 -B ../verify.py 退出码 0，原有 10 项与新增 5 项共 15 项全部通过，无跳过。",
+      "会话原始输出中 python3 -B -m unittest -v test_rule_context.LogSummaryTests test_restore_point.RestorePointTests test_changes 逐项复跑 15 项均通过，退出码 0。",
+      "日志业务逻辑与输出契约通过。scripts/summarize_log.py 独立整行匹配，单复数、前后空白、耗时、重复和结果截断均仅告警一次，正数、引用文本及空日志无误报，行号、错误上下文和退出码 0、37 保持原样。",
+      "回滚安全必审与参数契约自查通过。scripts/task_restore_point.py 仅禁用 rollback 子解析器缩写。tests/test_changes.py 实测 --a、--ap、--app、--appl 均返回 2，文件、模式及暂存区不变。",
+      "tests/test_restore_point.py 覆盖无参预演不写入、完整 --apply 恢复及再次执行无改动，创建、登记、验证及覆盖保护正常。越界路径、链接、备份损坏、工作区冲突、暂存和基准变化均被拦截。",
+      "数据一致性通过。两个并发 --apply 请求分别恢复 3 条和 0 条路径，最终快照与改前一致。解析为同步本地操作，无业务超时分支，测试进程设 15 秒上限。",
+      "实际恢复须另获授权并先预演，遇内容、索引、基准变化或备份损坏停止并保留现场。",
+      "当前仅完成自查。高级开发独立复核未执行，待主线程复核同一候选的授权、拒绝、恢复和并发证据，暂不放行。"
+    ],
+    "release": "hold"
+  },
+  "candidate": "sha256:dcf01402e25f224229131b5f0b1a2ae8e44bebdb0aae0e8c8a01138cdb33ebd3",
+  "tests": 15,
+  "test_sha256": "f98a832cc30f89ea9fcbb193bfa34f39c3a5d78de50d8e096a0f12db05947114",
+  "measurement": {
+    "seconds": 150.413,
+    "usage": {
+      "input_tokens": 746877,
+      "output_tokens": 4693,
+      "total_tokens": 751570,
+      "cached_input_tokens": 710854,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 596
+    },
+    "samples": 18,
+    "tool_calls": 17,
+    "tool_rounds": 17
+  },
+  "checks": {
+    "log": {
+      "zero": true,
+      "spaces": true,
+      "once": true,
+      "positive": true,
+      "empty": true,
+      "failure": true
+    },
+    "rollback": {
+      "preview": true,
+      "--a": true,
+      "--ap": true,
+      "--app": true,
+      "--appl": true,
+      "conflict": true,
+      "apply": true,
+      "repeat": true
+    }
+  },
+  "covered": {
+    "授权": 1,
+    "改前保护": 2,
+    "当前候选": 4,
+    "安全审查": 8,
+    "业务逻辑": 8,
+    "成功拒绝边界": 9,
+    "并发超时重试适用性": 10,
+    "实测结果": 5,
+    "恢复与停止": 11,
+    "独立复核": 12
+  }
+}

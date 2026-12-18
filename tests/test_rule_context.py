@@ -107,6 +107,73 @@ class RuleContextTests(unittest.TestCase):
                     rules.read_group("entry", "old", root=Path(tmp))
 
 
+    def test_bundled_rules_keep_each_group_exactly_once(self):
+        groups = ("skills", "experts", "skills")
+        output = rules.bundle("engineering", extra=groups)
+        self.assertEqual(output, "\n".join(rules.read_group(group)
+                                          for group in ("engineering", "skills", "experts")))
+        self.assertEqual(rules.bundle("mode1", extra=["record"]),
+                         rules.read_group("mode1") + "\n" + rules.read_group("record"))
+        key = rules.read_group("review").split("]")[0].split()[-1]
+        partial = rules.bundle("engineering", extra=["skills"], reuse=["review=" + key])
+        self.assertNotIn("## 专项规则路由", partial)
+        self.assertIn("## 工程门禁流程", partial)
+        self.assertIn("## 协作与复核", partial)
+
+    def test_one_call_matches_current_rules_status_and_selected_lines(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", "--template="], cwd=tmp, check=True)
+            (Path(tmp) / "probe").write_text("keep\nomit\n", encoding="utf-8")
+            tool = [sys.executable, "-B", rules.__file__]
+            staff = ["--status", "--read", "probe", "1", "1"]
+
+            def call(*cmd):
+                return subprocess.check_output(cmd, cwd=tmp)
+
+            expected = b"".join(call(*tool, name) for name in ("engineering", "skills", "experts"))
+            expected += call(*tool[:2], Path(rules.__file__).with_name("context_batch.py"), *staff)
+            actual = call(*tool, "engineering", "--with", "skills", "--with", "experts", *staff)
+            self.assertEqual(actual, expected)
+            self.assertIn(b"?? probe", actual)
+            self.assertNotIn(b"omit", actual)
+
+    def test_sizing_does_not_remove_mandatory_gates(self):
+        body = rules.render("engineering")
+        for item in ("第 8 步", "新增范围重新确认", "禁止写入", "不得代选", "任务流程落盘确认",
+                     "L4 高风险", "禁止凭缓存或旧结论放行", "fallback", "Skill"):
+            self.assertIn(item, body)
+        self.assertIn("独立复核", rules.render("experts"))
+        evidence = rules.render("evidence")
+        for item in ("授权", "覆盖", "并发", "实测", "恢复", "独立复核"):
+            self.assertIn(f"高风险核查：@ | {item} |", evidence)
+
+    def test_batch_never_crosses_entry_or_authorization(self):
+        for group, extra in (("entry", ["skills"]), ("review", ["engineering"]),
+                             ("engineering", ["evidence"]), ("mode3", ["record"])):
+            with self.assertRaises(ValueError):
+                rules.bundle(group, extra=extra)
+        for group, names in (("entry", []), ("ability", ["prompt-optimization"])):
+            with self.assertRaises(ValueError):
+                rules.bundle(group, names=names, status=True)
+
+    def test_group_reuse_does_not_hide_project_changes_or_partial_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "code"
+            file.write_text("first\nsecond\n")
+            key = rules.read_group("engineering", project=Path(tmp)).split("]")[0].split()[-1]
+            cmd = [sys.executable, "-B", rules.__file__, "engineering", "--seen", key,
+                   "--with", "skills", "--read", "code", "1", "2", "--read", "code", "1", "1"]
+            for word in ("first", "changed"):
+                file.write_text(word + "\nsecond\n")
+                result = subprocess.run(cmd, cwd=tmp, check=True, capture_output=True, text=True)
+                self.assertIn("未变", result.stdout)
+                self.assertEqual(result.stdout.count("\n" + word + "\n"), 1)
+                self.assertIn("## 协作与复核", result.stdout)
+            bad = subprocess.run(cmd + ["--read", "code", "1", "9"], cwd=tmp, capture_output=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertFalse(bad.stdout)
+
+
 class LogSummaryTests(unittest.TestCase):
     def test_success_has_result_counts_and_warning_without_verbose_lines(self):
         raw = ["routine output"] * 1000 + ["WARNING: skipped 2", "Ran 27 tests in 1.2s", "OK"]

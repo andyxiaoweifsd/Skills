@@ -101,6 +101,24 @@ class UsageTests(unittest.TestCase):
             self.assertIsNone(usage.summarize([("0", START), ("1", count(2)),
                               ("2", {"type": "custom_tool_call"})])["tool_calls"])
 
+    def test_rounds_group_parallel_requests_and_require_matching_results(self):
+        a = dict(type="function_call", call_id="a")
+        b = dict(type="custom_tool_call", call_id="b")
+        out_a = dict(type="function_call_output", call_id="a")
+        out_b = dict(type="custom_tool_call_output", call_id="b")
+
+        def measure(*items):
+            rows = (START, *items, count(1), END)
+            return usage.summarize(enumerate(rows))["tool_rounds"]
+
+        self.assertEqual(measure(a, b, out_b, out_a), 1)
+        self.assertEqual(measure(a, out_a, b, out_b), 2)
+        self.assertEqual(measure(a, a, out_a, out_a), 1)
+        self.assertEqual(measure(), 0)
+        self.assertIsNone(measure(a, b, out_b))
+        self.assertIsNone(measure(a, out_a, out_b))
+        self.assertIsNone(measure({"type": "function_call"}))
+
     def test_estimated_repeats_stay_separate(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "sample"

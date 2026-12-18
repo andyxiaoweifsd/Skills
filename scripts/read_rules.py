@@ -1,8 +1,10 @@
-"""Read selected rule sections without creating a session cache or inspecting a project."""
+"""Read rule sections, optionally with authorized project queries, without a session cache."""
 
 import argparse
 from hashlib import sha256
+import os
 from pathlib import Path
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -147,26 +149,59 @@ def read_abilities(names, seen=(), *, root=ROOT, project=None):
     return "\n".join(result)
 
 
+# Explicit same-phase combinations only. Entry and prompt preview stand alone.
+CATALOG = {"skills", "experts", "shared"}
+COMPANIONS = {group: CATALOG for group in ("engineering", "git", "review", "skills")}
+COMPANIONS.update(mode1={"record"}, mode2={"record"})
+
+
+def bundle(group, *, extra=(), names=(), seen=(), reuse=(), reads=(), status=False,
+           root=ROOT, project=None, session=None):
+    """Return complete output or fail without exposing a partial batch."""
+    if set(extra) - COMPANIONS.get(group, set()):
+        raise ValueError("仅合并同阶段的规则组，入口与归档按需分开读取")
+    if reads or status:
+        if group not in {"engineering", "review", "git", "ability"} or "prompt-optimization" in names:
+            raise ValueError("项目查询仅限获准后的核实阶段")
+    project = project or Path.cwd()
+    if group == "ability":
+        if not names or reuse:
+            raise ValueError("ability 需要能力名称，不接受 --reuse")
+        blocks = [read_abilities(names, seen, root=root, project=project)]
+    else:
+        if names or len(seen) > 1 or (reuse and seen):
+            raise ValueError("常规规则组只接受单个 --seen，不与 --reuse 混用")
+        blocks = [read_group(group, next(iter(seen), None), root=root, project=project, reuse=reuse)]
+    for companion in dict.fromkeys(extra):
+        if companion != group:
+            blocks.append(read_group(companion, root=root, project=project))
+    if reads or status:
+        if __package__:
+            from . import context_batch
+        else:
+            import context_batch
+        blocks.append(context_batch.render(project, reads, session, status=status))
+    return "\n".join(blocks)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("group", choices=[*GROUPS, "ability"])
     parser.add_argument("names", nargs="*", help="ability 后接 Skill 或专家目录名")
     parser.add_argument("--seen", action="append", default=[], help="同会话仍可见原文时传入上次的指纹")
     parser.add_argument("--reuse", action="append", default=[], metavar="前组=指纹",
                         help="只引用当前项目、同一会话仍可核对的前组正文")
+    parser.add_argument("--with", dest="extra", action="append", default=[], choices=sorted(CATALOG | {"record"}),
+                        help="仅合并当前阶段已确定需要的规则组，可重复")
+    parser.add_argument("--read", nargs=3, action="append", default=[], metavar=("路径", "起行", "止行"))
+    parser.add_argument("--status", action="store_true", help="同时核对实时 Git 状态")
     args = parser.parse_args()
     if args.reuse and (args.group not in REUSE or args.seen):
         parser.error("--reuse 仅用于跨阶段读取，不能与 --seen 混用")
     try:
-        if args.group == "ability":
-            if not args.names:
-                parser.error("ability 需要至少一个名称")
-            print(read_abilities(args.names, args.seen))
-        else:
-            if args.names or len(args.seen) > 1:
-                parser.error("常规规则组只接受单个 --seen 指纹")
-            print(read_group(args.group, next(iter(args.seen), None), reuse=args.reuse))
-    except (OSError, ValueError) as exc:
+        print(bundle(args.group, extra=args.extra, names=args.names, seen=args.seen, reuse=args.reuse,
+                     reads=args.read, status=args.status, session=os.getenv("CODEX_THREAD_ID")))
+    except (OSError, ValueError, ImportError, subprocess.CalledProcessError) as exc:
         print(f"读取失败，请直接核对原文：{exc}", file=sys.stderr)
         return 1
     return 0

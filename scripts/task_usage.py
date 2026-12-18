@@ -13,7 +13,8 @@ REQUIRED = ("input_tokens", "output_tokens", "total_tokens")
 DETAIL = ("cached_input_tokens", "cache_write_input_tokens", "reasoning_output_tokens")
 EVENTS = {"task_started", "task_complete", "turn_aborted", "token_count"}
 CALLS = {"function_call", "custom_tool_call"}
-EVENT_TAGS = tuple(json.dumps(k).encode() for k in EVENTS | CALLS)
+OUTPUTS = {kind + "_output" for kind in CALLS}
+EVENT_TAGS = tuple(json.dumps(k).encode() for k in EVENTS | CALLS | OUTPUTS)
 TEXT_TYPES = {"rules", "project", "tool_input", "tool_output"}
 
 
@@ -43,7 +44,7 @@ def events(path):
             row = item["payload"]
             if item.get("type") == "event_msg" and row.get("type") in EVENTS:
                 yield item.get("timestamp"), row
-            elif item.get("type") == "response_item" and row.get("type") in CALLS:
+            elif item.get("type") == "response_item" and row.get("type") in CALLS | OUTPUTS:
                 yield item.get("timestamp"), {"type": row["type"], "call_id": row.get("call_id")}
 
 
@@ -75,6 +76,7 @@ def summarize(stream, start=None):
             if active:
                 selected = dict(start=stamp, end=None, status="partial", samples=0)
                 calls, missing_id = set(), False
+                returned, rounds, new_round, orphan = set(), 0, True, False
                 turn = row.get("turn_id")
                 baseline, latest = prior, None
                 invalid = None
@@ -86,12 +88,23 @@ def summarize(stream, start=None):
                 selected.update(end=stamp, status="complete" if kind == "task_complete" else "aborted")
                 active = False
             continue
-        if kind in CALLS and active:
+        if active and kind in OUTPUTS:
+            key = row.get("call_id")
+            if not isinstance(key, str) or key not in calls:
+                orphan = True
+            elif key not in returned:
+                returned.add(key)
+                new_round = True
+            continue
+        if active and kind in CALLS:
             key = row.get("call_id")
             if not isinstance(key, str) or not key.strip():
                 missing_id = True
-            else:
+            elif key not in calls:
+                # Requests sent before the next tool response share one interaction.
                 calls.add(key)
+                rounds += int(new_round)
+                new_round = False
             continue
         if kind != "token_count":
             continue
@@ -138,6 +151,7 @@ def summarize(stream, start=None):
     if cached is not None and cached > counts["input_tokens"]:
         raise ValueError("缓存计数超过输入")
     selected["tool_calls"] = None if missing_id else len(calls)
+    selected["tool_rounds"] = None if missing_id or orphan or calls != returned else rounds
     selected["usage"] = counts
     selected["cache_fraction"] = (round(cached / counts["input_tokens"], 6)
                                   if cached is not None and counts["input_tokens"] else None)
