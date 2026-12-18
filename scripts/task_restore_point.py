@@ -414,7 +414,8 @@ def main():
     for name in ("create", "record-write", "check-coverage", "verify"):
         command = commands.add_parser(name)
         command.add_argument("paths", nargs="*" if name == "verify" else "+")
-    commands.add_parser("rollback").add_argument("--apply", action="store_true", help="执行已授权的回滚")
+    rollback_parser = commands.add_parser("rollback", allow_abbrev=False)
+    rollback_parser.add_argument("--apply", action="store_true", help="执行已授权的回滚")
     options = parser.parse_args()
     if not re.fullmatch(r"[\w-]+", options.record):
         parser.error("记录 ID 格式无效")

@@ -57,6 +57,21 @@ class RestorePointTests(ProjectFixture):
         self.restore("rollback", "--apply", error=error)
         self.assertEqual(self.snapshot(), current)
 
+    def test_only_exact_apply_can_execute_rollback(self):
+        self.change()
+        changed = self.snapshot()
+        for option in ("--a", "--ap", "--app", "--appl", "--apply=1", "--applyx"):
+            with self.subTest(option=option):
+                result = subprocess.run(
+                    [sys.executable, "-B", str(RESTORE), "--repo", self.repo, "--record", RECORD,
+                     "rollback", option], cwd=self.root, env=self.env, capture_output=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(self.snapshot(), changed)
+        self.restore("rollback")
+        self.assertEqual(self.snapshot(), changed)
+        self.restore("rollback", "--apply")
+        self.assertEqual(self.snapshot(), self.original)
+
     def test_preview_restore_and_repeat_keep_preexisting_edits_and_index(self):
         self.change()
         current = self.snapshot()

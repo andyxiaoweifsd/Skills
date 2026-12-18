@@ -9,6 +9,7 @@ import sys
 ERROR = re.compile(r"\b(?:error|fatal|failed|failure|fail|panic)\b|错误|失败", re.I)
 NOTICE = re.compile(r"\b(?:warn(?:ing)?s?|skipped|skip)\b|警告|跳过|提示", re.I)
 RESULT = re.compile(r"^Ran \d+ tests?\b|^\d+ (?:passed|tests?)\b|^Tests:|^OK\b|检查通过")
+ZERO_TESTS = re.compile(r"Ran 0 tests?(?: in [0-9]+(?:\.[0-9]+)?s)?")
 WIDTH = 240
 
 
@@ -18,6 +19,7 @@ def summarize(lines, status):
     notices = errors = count = 0
     results = deque(maxlen=3)
     end = 0
+    zero_tests = False
     for count, raw in enumerate(lines, 1):
         line = raw.rstrip()
         shown = line if len(line) <= WIDTH else line[:WIDTH] + "…[截断]"
@@ -30,6 +32,8 @@ def summarize(lines, status):
             notices += 1
             if notices == 1:
                 excerpt[count] = shown
+        if not zero_tests and ZERO_TESTS.fullmatch(line.strip()):
+            zero_tests = True
         if RESULT.search(line):
             results.append((count, shown))
         if count <= end:
@@ -39,6 +43,8 @@ def summarize(lines, status):
     if status or not results:
         excerpt.update(tail)
     yield f"退出码 {status}，共 {count} 行，错误关键词 {errors} 行，警告或跳过等提示 {notices} 行"
+    if zero_tests:
+        yield "零用例，不能确认通过"
     if not count:
         yield "无输出，不能确认执行结果"
     for number in sorted(excerpt):

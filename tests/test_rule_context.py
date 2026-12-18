@@ -175,6 +175,23 @@ class RuleContextTests(unittest.TestCase):
 
 
 class LogSummaryTests(unittest.TestCase):
+    def test_zero_summary_is_detected_once_even_after_eviction(self):
+        warning = "零用例，不能确认通过"
+        for case in ("Ran 0 tests", " Ran 0 test  ", "\tRan 0 tests in 0.001s\n", "Ran 0 test in 1s"):
+            with self.subTest(case=case):
+                output = list(logs.summarize([case] * 2 + ["OK"] * 8, 0))
+                self.assertEqual(output.count(warning), 1)
+                self.assertIn("10 | OK", output)
+        text = ["trace", "ERROR: broken", "Ran 0 tests", "end"]
+        output = list(logs.summarize(text, 37))
+        self.assertIn(warning, output)
+        self.assertTrue(output[0].startswith("退出码 37"))
+        self.assertIn("3 | Ran 0 tests", output)
+        for case in ("example: Ran 0 tests", "Ran 0 tests reported", "Ran 0 tests in .s",
+                     "Ran 1 test", "Ran 10 tests in 0.12s", "Ran 00 tests"):
+            with self.subTest(case=case):
+                self.assertNotIn(warning, list(logs.summarize([case], 0)))
+
     def test_success_has_result_counts_and_warning_without_verbose_lines(self):
         raw = ["routine output"] * 1000 + ["WARNING: skipped 2", "Ran 27 tests in 1.2s", "OK"]
         result = "\n".join(logs.summarize(raw, 0))
