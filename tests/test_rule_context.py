@@ -1,6 +1,7 @@
 """Exercise rule selection, same-session reuse and the evidence returned to the model."""
 
 from pathlib import Path
+import json
 import re
 import subprocess
 import sys
@@ -36,6 +37,30 @@ class RuleContextTests(unittest.TestCase):
         self.assertIn("安全检查要求", rules.render("evidence"))
         for n in (1, 2, 3):
             self.assertEqual(re.findall(r"^## 方式 (\d)", rules.render(f"mode{n}"), re.M), [str(n)])
+
+    def test_step_eight_offers_one_approval_and_native_feedback(self):
+        body = rules.render("engineering")
+        step = body.partition("### 8. 用户确认")[2].partition("### 9.")[0]
+        self.assertIn("functions.request_user_input_async", step)
+        # The client supplies the editable alternative to the one fixed choice.
+        payload, = re.findall(r"```json\n(.*?)\n```", step, re.S)
+        question, = json.loads(payload)["questions"]
+        self.assertEqual(question["options"], ["确认实施"])
+        for phrase in ("第 8 步", "本次范围", "修改意见", "输入框"):
+            self.assertIn(phrase, question["title"])
+
+    def test_step_eight_is_separate_from_direction_and_git_only_routes(self):
+        entry = rules.render("entry")
+        adoption = entry.partition("### 采纳当前方案")[2].partition("\n### ")[0]
+        self.assertIn("方向确认弹窗", adoption)
+        self.assertIn("第 8 步实施确认弹窗", adoption)
+        engineering = rules.render("engineering")
+        flow = engineering.partition("## 第 8 步实施确认")[2].partition("\n## ")[0]
+        for phrase in ("方式未定先只问第 7 步", "有效合并确认", "默认选中", "旧版答复",
+                       "不登记 `confirm`", "确认新版"):
+            self.assertIn(phrase, flow)
+        for group in ("entry", "review", "git"):
+            self.assertNotRegex(rules.render(group), r'"options"\s*:\s*\[\s*"确认实施"')
 
     def test_git_does_not_load_the_step_template_or_skip_protection(self):
         git = rules.render("git")
