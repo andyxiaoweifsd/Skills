@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-13",
+  "updated": "2026-12-22",
   "skills": {
     "frontend-code-review": {
       "repository": "https://github.com/langgenius/dify",
@@ -31,13 +31,14 @@
         "Normalized metadata and scoped discovery to Web UI",
         "Aligned context collection and refinement with confirmed project intent",
         "Added attribution and license text",
-        "Repaired 6 inherited Markdown links in 3 reference files"
+        "Repaired 6 inherited Markdown links in 3 reference files",
+        "Added pre-code layout sketch comparison for open Web design decisions"
       ],
       "required_files": [
         "LICENSE",
         "references/audit.md"
       ],
-      "content_sha256": "372046b61864cdf8da57e35f65517b448f829d9466f78321bcba1ac5fcf55a49"
+      "content_sha256": "7a7c5e7689eeb9496864b986d0b603cc00054bfd62ce301aac5631590c1803be"
     },
     "ui-ux-pro-max": {
       "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
@@ -72,7 +73,8 @@
         "Scoped discovery and defaulted Explainer to on-demand",
         "Require ARCHIFY_UPDATE_CHECK_DISABLED=1 for local commands",
         "Disabled unauthorized fallback and implicit personal configuration writes",
-        "Routed architecture reviews to read-only source inspection and chat findings; generate analysis files only on artifact requests"
+        "Routed architecture reviews to read-only source inspection and chat findings; generate analysis files only on artifact requests",
+        "Added a caller-based deletion test and before/after verification of refactoring benefits"
       ],
       "required_files": [
         "LICENSE",
@@ -81,7 +83,7 @@
         "package.json",
         "examples/cache-miss-request.sequence.json"
       ],
-      "content_sha256": "403474f72f4f58d4790a07a361d8ef663fd0de14b258254bc2a37f2daac59c5a"
+      "content_sha256": "2cebf4f46cd89812ce1b7bb8c36201751440a038bbd9e09a3871a37f8f43695b"
     },
     "browser-use": {
       "distribution": "local-repository",

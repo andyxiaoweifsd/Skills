@@ -21,6 +21,7 @@
   - 子任务：T1 | Codex | 写入可移植正文和 IoT 检查表 | AC1,AC2 | 无
   - 子任务：T2 | Codex | 检查目录结构并完成 Tag 三流程试跑 | AC1,AC2,AC3 | T1
 - 功能追踪键：skills.product-management.product-pm
+- 关联：[REC-2026-12-22-01](2026-12-22-需求分轮澄清与编码前草图对照.md#rec-2026-12-22-01) 在同一产品需求入口补充分轮提问和领域术语判断。
 - 历史关联预检：Skills 仓库未命中既有产品经理 Skill。检索词为 product-pm、产品经理、司南、Tag 静默。ebike 的记录仅作为试跑基线。
 - 涉及文件：[Skill 正文](../../skills/product-pm/SKILL.md)、[IoT 专项检查表](../../skills/product-pm/references/iot.md)、[功能索引](../ai-task-feature-index/product-pm.md)
 - 方案：单目录交付，正文提供选择工作流、必需步骤和最小输出。IoT 的设备能力、重试、恢复、时序和 OTA 检查按场景读取。以此前核对的司南公开包能力为设计参考，按跨 Agent 场景重新编写。

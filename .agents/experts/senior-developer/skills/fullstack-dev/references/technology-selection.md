@@ -148,6 +148,8 @@ What data model?
 
 ### ADR (Architecture Decision Record) Template
 
+When deciding whether to propose an ADR, check all three conditions: reversing the choice would be costly, a future maintainer could not infer its rationale from the implementation, and viable alternatives were weighed. If any condition is missing, keep the rationale in the discussion. When all three hold, identify the decision and its proposed location in the plan. Use the project's existing decision records and template where available. Write only when the approved implementation scope includes the ADR.
+
 ```markdown
 # ADR-{NNN}: {Title}
 
@@ -230,7 +232,7 @@ What did we choose and why?
 | 2 | Resume-Driven Development | Choose what team can maintain |
 | 3 | "Must scale to 1M users" (day 1) | Build for 10× current need, not 1000× |
 | 4 | Evaluate for weeks | Time-box to 3-5 days, then decide |
-| 5 | No decision documentation | Write ADR for every major choice |
+| 5 | Losing the reason for a lasting choice | Apply the ADR criteria above |
 | 6 | Ignore operational cost | Include deploy, monitor, debug cost |
 | 7 | "We'll rewrite later" | Assume you won't. Choose carefully. |
 | 8 | Microservices by default | Start monolith, extract when needed |
@@ -243,7 +245,7 @@ What did we choose and why?
 
 ### Issue 1: "Team can't agree on a framework"
 
-**Fix:** Time-box to 3 days. Fill the evaluation matrix. If scores within 10%, pick what the majority knows. Document in ADR. Move on.
+**Fix:** Time-box to 3 days. Fill the evaluation matrix. If scores within 10%, pick what the majority knows. Apply the ADR criteria above.
 
 ### Issue 2: "We picked X but it doesn't fit"
 

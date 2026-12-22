@@ -15,6 +15,14 @@ Infer the deliverable from the user's goal. A request such as “帮我看看模
 
 A request such as “画出订单流程” calls for a diagram. “把架构诊断做成能打开的交互报告” calls for the HTML workbench. Follow the corresponding artifact instructions below. If the user asks to implement a change, follow the project's engineering workflow for that change. A skill name alone does not authorize writing files.
 
+## Evaluating a refactor
+
+Start with the reported pain point and trace a real caller. For an open-ended review, recent changes can help choose where to look. Check the relevant contracts and recorded decisions before recommending a change.
+
+**Deletion test (thought experiment).** Imagine removing the suspected layer while preserving its public behavior. Follow what each caller would now need to know or do. A forwarding layer may disappear without moving any responsibility. A small adapter that owns ordering, failure handling, compatibility, or an external contract may save every caller from reproducing it. Cite the call sites and the responsibility you traced. File count and implementation size alone cannot settle the question.
+
+**Verify the benefit.** For the strongest candidate, name a representative change and compare who must handle it before and after. Name one observable behavior to check through the same caller-facing interface, including the relevant failure case. In a read-only review, report the baseline evidence and the proposed check in chat. After an authorized refactor, inspect the callers again and rerun the behavior check: report both the responsibility that moved and the behavior that was preserved, or say which benefit is still unverified.
+
 ## Shared integration
 
 Use this shared package only for the current visualization or architecture-analysis request. Preserve the user's chosen output location and local engineering rules. Keep package resources unchanged during artifact generation. Run commands with `ARCHIFY_UPDATE_CHECK_DISABLED=1` to disable the upstream update reminder request and its state writes; updates are maintained centrally in [sources.lock.json](../sources.lock.json). A failed or unavailable renderer is not permission to bypass delivery gates or change output methods: report the limitation; fallback requires explicit user authorization.
